@@ -22,6 +22,9 @@
   button { background: #1f4e79; color: #fff; border: 1px solid #2c3e50; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 13px; }
   button:hover { background: #2c6ca3; }
   button:disabled { background: #37474f; color: #78909c; cursor: default; }
+  button.active { background: #b26a00; }
+  #actions { position: absolute; right: 8px; bottom: 90px; display: flex; gap: 4px; z-index: 15; }
+  #actions button { min-height: 38px; touch-action: manipulation; }
   #droite { position: absolute; right: 8px; top: 300px; width: 200px; max-height: 45%; overflow-y: auto; font-size: 12px; }
   #invTitre { color: #ffd54f; font-weight: bold; margin-bottom: 4px; }
   #inventaire div { display: flex; justify-content: space-between; gap: 6px; }
@@ -54,12 +57,14 @@
   #zoomIn { top: 250px; } #zoomOut { top: 294px; }
   @media (max-width: 800px) {
     #droite { display: none; }
-    #droite.visible { display: block; top: auto; bottom: 130px; max-height: 30%; }
+    #droite.visible { display: block; top: auto; bottom: 170px; max-height: 30%; }
     #stats { min-width: 130px; font-size: 10px; }
     #objective { max-width: 60%; }
     #objTexte { font-size: 11px; }
     .slot { width: 44px; height: 44px; font-size: 19px; }
     #boutons { top: 150px; }
+    #actions { bottom: 80px; }
+    #actions button { font-size: 12px; padding: 8px; }
     button { font-size: 11px; padding: 5px 7px; }
   }
 </style>
@@ -82,8 +87,14 @@
 <div id="boutons">
   <button id="btnRecherche">Recherche (T)</button>
   <button id="btnAide">Aide (H)</button>
+  <button id="btnInventaire">Inventaire (Tab)</button>
+  <button id="btnDemolir">Démolir (clic)</button>
   <button id="btnSave">Sauvegarder</button>
   <button id="btnReset">Recommencer</button>
+</div>
+<div id="actions">
+  <button id="btnInteragir" title="Charger ou récupérer (E)">E · Charger</button>
+  <button id="btnOrienter" title="Orienter (R)">R · Orienter</button>
 </div>
 <div id="droite" class="panel">
   <div id="invTitre">Inventaire (Tab)</div>
@@ -103,10 +114,11 @@
   <b>ZQSD / flèches</b> : se déplacer · <b>Molette</b> : zoom<br>
   <b>Clic sur un arbre / gisement</b> : récolte manuelle (à portée)<br>
   <b>Touches 1 à 8</b> : choisir une machine, <b>clic</b> : poser, <b>R</b> : orienter<br>
-  <b>Clic sur un tapis / bras / machine</b> (main vide) : orienter ou changer de recette<br>
-  <b>E</b> près d'une machine : charger les ingrédients / récupérer la production<br>
-  <b>E</b> près du chantier naval : livrer les pièces du bateau<br>
+  <b>Clic sur un tapis / bras / machine</b> (main vide) : orienter ou changer de recette (à portée)<br>
+  <b>Clic droit</b> ou bouton <b>Démolir</b> : retirer un bâtiment avec remboursement<br>
+  <b>E</b> : charger/récupérer la machine visée ou la plus proche ; près du chantier : livrer le bateau<br>
   <b>T</b> : recherche · <b>Tab</b> : inventaire · <b>Échap</b> : annuler<br>
+  Sur mobile : joystick, boutons E/R, bouton Inventaire et mode Démolir.<br>
   La scierie et le four fonctionnent sans électricité. L'assembleur a besoin d'un générateur à charbon.
   Une machine déverse sa production sur le tapis situé devant elle (même direction), ou via un bras mécanique.
 </div>
@@ -125,6 +137,8 @@
 <script>
 'use strict';
 const TILE = 32;
+const PORTEE = 4;
+const PORTEE_INTERACTION = 1.5;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const MAP_W = 72, MAP_H = 72;
 const SAVE_KEY = 'ile-deserte-save-v1';
@@ -177,7 +191,7 @@ const MACHINES = ['foreuse', 'scierie', 'four', 'assembleur', 'generateur', 'pan
 const TECHS = {
   machinisme:  { nom: 'Machinisme',   cout: { planche: 20, pierre: 10 },                desc: "Débloque l'assembleur." },
   logistique:  { nom: 'Logistique',   cout: { plaque: 10, engrenage: 5 },               desc: 'Débloque le bras mécanique.' },
-  electricite: { nom: 'Électricité',  cout: { plaque: 20, engrenage: 10 },              desc: 'Débloque le générateur à charbon.' },
+  electricite: { nom: 'Électricité',  cout: { plaque: 20, charbon: 10 },                desc: 'Débloque le générateur à charbon.' },
   moteur:      { nom: 'Motorisation', cout: { engrenage: 10, verre: 10 },               desc: 'Débloque la recette moteur.' },
   voilier:     { nom: 'Voilerie',     cout: { planche: 20, verre: 10 },                 desc: 'Débloque voiles et gouvernails.' },
   solaire:     { nom: 'Solaire',      cout: { verre: 20, plaque: 20, engrenage: 10 },   desc: 'Débloque le panneau solaire.' }
@@ -211,6 +225,7 @@ let tuiles = [];
 let particles = [];
 const camera = { x: 0, y: 0, zoom: 1 };
 let selectionBuild = null;
+let modeDemolition = false;
 let ghostDir = 0;
 const touches = {};
 const souris = { x: 0, y: 0, down: false, tileX: -1, tileY: -1 };
@@ -373,6 +388,10 @@ function nouvellePartie() {
   S = etatInitial();
   S.seed = (Date.now() % 100000) + 1;
   particles = [];
+  selectionBuild = null;
+  modeDemolition = false;
+  ghostDir = 0;
+  majBoutonDemolition();
   genererMonde(S.seed);
   sauverPartie();
 }
@@ -595,10 +614,21 @@ function majJoueur(dt) {
 }
 
 let dernierRecolte = 0;
+let dernierAlertePortee = -10;
+function alertePortee() {
+  if (S.temps - dernierAlertePortee >= 1) {
+    notif('Trop loin — approche du personnage');
+    dernierAlertePortee = S.temps;
+  }
+}
+function estAPortee(tx, ty, portee) {
+  const limite = portee || PORTEE;
+  return dist(S.joueur.x / TILE, S.joueur.y / TILE, tx + 0.5, ty + 0.5) <= limite;
+}
 function recolter(e) {
-  if (S.temps - dernierRecolte < 0.3) return;
   const j = S.joueur;
-  if (dist(j.x / TILE, j.y / TILE, e.x + 0.5, e.y + 0.5) > 4) { notif('Trop loin — approche du personnage'); return; }
+  if (dist(j.x / TILE, j.y / TILE, e.x + 0.5, e.y + 0.5) > PORTEE) { alertePortee(); return; }
+  if (S.temps - dernierRecolte < 0.3) return;
   if (e.amount <= 0) { retirerEntite(e); return; }
   dernierRecolte = S.temps;
   const item = TYPES_RESSOURCE[e.type].item;
@@ -887,7 +917,7 @@ function render() {
   }
   dessinerJoueur();
   if (selectionBuild && souris.tileX >= 0) {
-    const ok = positionValide(selectionBuild, souris.tileX, souris.tileY);
+    const ok = positionValide(selectionBuild, souris.tileX, souris.tileY) && estAPortee(souris.tileX, souris.tileY);
     ctx.globalAlpha = 0.5;
     ctx.fillStyle = ok ? '#69f0ae' : '#ff5252';
     ctx.fillRect(souris.tileX * TILE + 2, souris.tileY * TILE + 2, TILE - 4, TILE - 4);
@@ -914,9 +944,19 @@ function aLesCouts(cout) {
 }
 function payerCout(cout) { for (const k in cout) S.inv[k] -= cout[k]; }
 
+function majBoutonDemolition() {
+  if (typeof document === 'undefined') return;
+  const bouton = document.getElementById('btnDemolir');
+  if (bouton) {
+    bouton.textContent = modeDemolition ? 'Démolition active' : 'Démolir (clic)';
+    bouton.classList.toggle('active', modeDemolition);
+  }
+}
 function selectionnerBuild(type) {
   const def = BUILD[type];
+  if (!def) return;
   if (def.tech && !S.techs[def.tech]) { notif('Technologie requise : ' + TECHS[def.tech].nom); return; }
+  if (modeDemolition) { modeDemolition = false; majBoutonDemolition(); }
   selectionBuild = selectionBuild === type ? null : type;
   reconstruireHotbar();
   majCoutSelection();
@@ -1020,15 +1060,29 @@ function recettesMachine(type) {
 function cyclerRecette(e) {
   const recs = recettesMachine(e.type);
   if (!recs.length) return;
+  if (!estAPortee(e.x, e.y)) { alertePortee(); return; }
+  const ancien = RECIPES[e.recette];
+  const remboursements = {};
+  if (e.progress > 0 && ancien) {
+    for (const k in ancien.entrees) remboursements[k] = (remboursements[k] || 0) + ancien.entrees[k];
+  }
+  for (const k in e.inBuf) {
+    if (e.inBuf[k] > 0) remboursements[k] = (remboursements[k] || 0) + e.inBuf[k];
+  }
+  for (const k in remboursements) S.inv[k] = (S.inv[k] || 0) + remboursements[k];
+  e.inBuf = {};
+  e.progress = 0;
   const i = recs.indexOf(e.recette);
   e.recette = recs[(i + 1) % recs.length];
-  e.progress = 0;
-  notif(BUILD[e.type].nom + ' : ' + RECIPES[e.recette].nom);
+  const total = Object.keys(remboursements).reduce((n, k) => n + remboursements[k], 0);
+  notif(BUILD[e.type].nom + ' : ' + RECIPES[e.recette].nom + (total ? ' — ' + total + ' ingrédient(s) remboursé(s)' : ''));
+  majInventaire();
 }
 
-function livrerDepuisInventaire() {
-  const c = S.ents.find(e => e.type === 'chantier');
+function livrerDepuisInventaire(c) {
+  c = c || S.ents.find(e => e.type === 'chantier');
   if (!c) return;
+  if (!estAPortee(c.x, c.y)) { alertePortee(); return; }
   let total = 0;
   for (const p of BATEAU) {
     const reste = p.quant - (c.livre[p.item] || 0);
@@ -1043,41 +1097,49 @@ function livrerDepuisInventaire() {
   else notif('Aucune pièce à livrer (ou chantier déjà complet)');
 }
 
+function estInteractif(e) {
+  return e && (e.type === 'chantier' || estMachine(e.type));
+}
+function choisirCibleInteraction() {
+  const visee = entAt(souris.tileX, souris.tileY);
+  if (estInteractif(visee) && estAPortee(visee.x, visee.y)) return visee;
+  let plusProche = null;
+  let distanceMin = PORTEE_INTERACTION;
+  for (const e of S.ents) {
+    if (!estInteractif(e)) continue;
+    const d = dist(S.joueur.x / TILE, S.joueur.y / TILE, e.x + 0.5, e.y + 0.5);
+    if (d <= distanceMin) { plusProche = e; distanceMin = d; }
+  }
+  return plusProche;
+}
 function interacter() {
-  const tx = Math.floor(S.joueur.x / TILE), ty = Math.floor(S.joueur.y / TILE);
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -1; dx <= 1; dx++) {
-      const e = entAt(tx + dx, ty + dy);
-      if (!e) continue;
-      if (e.type === 'chantier') { livrerDepuisInventaire(); return; }
-      if (estMachine(e.type)) {
-        let recup = 0;
-        for (const k in e.outBuf) {
-          if (e.outBuf[k] > 0) { S.inv[k] = (S.inv[k] || 0) + e.outBuf[k]; recup += e.outBuf[k]; e.outBuf[k] = 0; }
-        }
-        if (recup > 0) { notif('Récupéré : ' + recup + ' objet(s)'); majInventaire(); return; }
-        let depose = 0;
-        if (e.type === 'generateur') {
-          const n = Math.min(S.inv.charbon || 0, 20 - (e.inBuf.charbon || 0));
-          if (n > 0) { e.inBuf.charbon = (e.inBuf.charbon || 0) + n; S.inv.charbon -= n; depose = n; }
-        } else {
-          const r = RECIPES[e.recette];
-          if (r) for (const k in r.entrees) {
-            const n = Math.min(S.inv[k] || 0, 20 - (e.inBuf[k] || 0));
-            if (n > 0) { e.inBuf[k] = (e.inBuf[k] || 0) + n; S.inv[k] -= n; depose += n; }
-          }
-        }
-        if (depose > 0) { notif('Chargé : ' + depose + ' objet(s)'); majInventaire(); return; }
-        notif('Rien à charger ni à récupérer');
-        return;
-      }
+  const e = choisirCibleInteraction();
+  if (!e) { notif('Aucune machine à proximité'); return; }
+  if (e.type === 'chantier') { livrerDepuisInventaire(e); return; }
+  let recup = 0;
+  for (const k in e.outBuf) {
+    if (e.outBuf[k] > 0) { S.inv[k] = (S.inv[k] || 0) + e.outBuf[k]; recup += e.outBuf[k]; e.outBuf[k] = 0; }
+  }
+  if (recup > 0) { notif('Récupéré : ' + recup + ' objet(s)'); majInventaire(); return; }
+  let depose = 0;
+  if (e.type === 'generateur') {
+    const n = Math.min(S.inv.charbon || 0, 20 - (e.inBuf.charbon || 0));
+    if (n > 0) { e.inBuf.charbon = (e.inBuf.charbon || 0) + n; S.inv.charbon -= n; depose = n; }
+  } else {
+    const r = RECIPES[e.recette];
+    if (r) for (const k in r.entrees) {
+      const n = Math.min(S.inv[k] || 0, 20 - (e.inBuf[k] || 0));
+      if (n > 0) { e.inBuf[k] = (e.inBuf[k] || 0) + n; S.inv[k] -= n; depose += n; }
     }
   }
-  notif('Aucune machine à proximité');
+  if (depose > 0) { notif('Chargé : ' + depose + ' objet(s)'); majInventaire(); return; }
+  notif('Rien à charger ni à récupérer');
 }
 
 function essayerPlacer(tx, ty) {
   const def = BUILD[selectionBuild];
+  if (!def) return;
+  if (!estAPortee(tx, ty)) { alertePortee(); return; }
   if (def.tech && !S.techs[def.tech]) { notif('Technologie requise : ' + TECHS[def.tech].nom); return; }
   if (!positionValide(selectionBuild, tx, ty)) {
     notif(selectionBuild === 'foreuse' ? 'La foreuse doit être posée sur une ressource' : 'Emplacement invalide');
@@ -1102,11 +1164,13 @@ function essayerPlacer(tx, ty) {
 
 function handleClick(tx, ty) {
   if (tx < 0 || ty < 0 || !inBounds(tx, ty)) return;
+  if (modeDemolition) { demolir(tx, ty); return; }
   if (selectionBuild) { essayerPlacer(tx, ty); return; }
   const e = entAt(tx, ty);
   if (!e) return;
   if (TYPES_RESSOURCE[e.type]) { recolter(e); return; }
-  if (e.type === 'chantier') { livrerDepuisInventaire(); return; }
+  if (!estAPortee(tx, ty)) { alertePortee(); return; }
+  if (e.type === 'chantier') { livrerDepuisInventaire(e); return; }
   if (e.type === 'tapis' || e.type === 'bras') { e.dir = (e.dir + 1) % 4; return; }
   if (estMachine(e.type)) {
     if (recettesMachine(e.type).length > 1) cyclerRecette(e);
@@ -1114,7 +1178,66 @@ function handleClick(tx, ty) {
   }
 }
 
+function demolir(tx, ty) {
+  if (!inBounds(tx, ty)) return;
+  if (!estAPortee(tx, ty)) { alertePortee(); return; }
+  const e = entAt(tx, ty);
+  if (!e || e.type === 'chantier' || TYPES_RESSOURCE[e.type] || !BUILD[e.type]) {
+    notif('Aucun bâtiment à démolir ici');
+    return;
+  }
+  const cout = BUILD[e.type].cout || {};
+  for (const k in cout) S.inv[k] = (S.inv[k] || 0) + cout[k];
+  for (const buf of [e.inBuf, e.outBuf]) {
+    if (buf) for (const k in buf) if (buf[k] > 0) S.inv[k] = (S.inv[k] || 0) + buf[k];
+  }
+  if (e.items) for (const it of e.items) S.inv[it.item] = (S.inv[it.item] || 0) + 1;
+  if (e.portage) S.inv[e.portage] = (S.inv[e.portage] || 0) + 1;
+  retirerEntite(e);
+  if (e.type === 'foreuse' && e.ressource) {
+    ajouterEntite({ id: nextId++, type: e.ressource.type, x: tx, y: ty, amount: e.ressource.amount });
+  }
+  sauverPartie();
+  majInventaire();
+  notif(BUILD[e.type].nom + ' démoli — ressources remboursées');
+}
+
+function orienter() {
+  if (selectionBuild) { ghostDir = (ghostDir + 1) % 4; return; }
+  const orientable = e => e && (e.type === 'tapis' || e.type === 'bras' || estMachine(e.type));
+  let e = entAt(souris.tileX, souris.tileY);
+  if (!orientable(e) || !estAPortee(e.x, e.y)) {
+    e = null;
+    let distanceMin = PORTEE_INTERACTION;
+    for (const candidat of S.ents) {
+      if (!orientable(candidat)) continue;
+      const d = dist(S.joueur.x / TILE, S.joueur.y / TILE, candidat.x + 0.5, candidat.y + 0.5);
+      if (d <= distanceMin) { e = candidat; distanceMin = d; }
+    }
+  }
+  if (!e) { notif('Aucun bâtiment à orienter à proximité'); return; }
+  e.dir = (e.dir + 1) % 4;
+}
+
+function basculerInventaire() {
+  if (typeof document === 'undefined') return;
+  const panneau = document.getElementById('droite');
+  const mobile = window.matchMedia && window.matchMedia('(max-width: 800px)').matches;
+  if (mobile) { panneau.classList.remove('cache'); panneau.classList.toggle('visible'); }
+  else panneau.classList.toggle('cache');
+}
+
+function basculerDemolition() {
+  modeDemolition = !modeDemolition;
+  selectionBuild = null;
+  majBoutonDemolition();
+  reconstruireHotbar();
+  majCoutSelection();
+  notif(modeDemolition ? 'Clic ou tap sur un bâtiment pour le démolir' : 'Mode démolition désactivé');
+}
+
 function majTechnos() {
+  if (typeof document === 'undefined') return;
   const zone = document.getElementById('listeTechnos');
   zone.innerHTML = '';
   for (const k in TECHS) {
@@ -1158,19 +1281,13 @@ function installerEntree() {
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'tab', ' '].indexOf(k) >= 0) ev.preventDefault();
     touches[k] = true;
     if (k >= '1' && k <= '8') selectionnerBuild(Object.keys(BUILD)[parseInt(k, 10) - 1]);
-    else if (k === 'r') {
-      if (selectionBuild) ghostDir = (ghostDir + 1) % 4;
-      else {
-        const e = entAt(souris.tileX, souris.tileY);
-        if (e && (e.type === 'tapis' || e.type === 'bras' || estMachine(e.type))) e.dir = (e.dir + 1) % 4;
-      }
-    }
+    else if (k === 'r') orienter();
     else if (k === 'e') interacter();
     else if (k === 't') { majTechnos(); document.getElementById('panneauRecherche').classList.toggle('cache'); }
     else if (k === 'h') document.getElementById('panneauAide').classList.toggle('cache');
-    else if (k === 'tab') document.getElementById('droite').classList.toggle('cache');
+    else if (k === 'tab') basculerInventaire();
     else if (k === 'escape') {
-      selectionBuild = null; ghostDir = 0;
+      selectionBuild = null; ghostDir = 0; modeDemolition = false; majBoutonDemolition();
       document.getElementById('panneauRecherche').classList.add('cache');
       document.getElementById('panneauAide').classList.add('cache');
       reconstruireHotbar(); majCoutSelection();
@@ -1182,9 +1299,15 @@ function installerEntree() {
     souris.x = ev.clientX - rect.left;
     souris.y = ev.clientY - rect.top;
     majSourisTile();
+    if (ev.button === 2 || modeDemolition) {
+      souris.down = false;
+      demolir(souris.tileX, souris.tileY);
+      return;
+    }
     souris.down = true;
     handleClick(souris.tileX, souris.tileY);
   });
+  canvas.addEventListener('contextmenu', ev => ev.preventDefault());
   canvas.addEventListener('pointermove', ev => {
     const rect = canvas.getBoundingClientRect();
     souris.x = ev.clientX - rect.left;
@@ -1199,6 +1322,10 @@ function installerEntree() {
   document.getElementById('btnRecherche').onclick = () => { majTechnos(); document.getElementById('panneauRecherche').classList.toggle('cache'); };
   document.getElementById('btnFermeRecherche').onclick = () => document.getElementById('panneauRecherche').classList.add('cache');
   document.getElementById('btnAide').onclick = () => document.getElementById('panneauAide').classList.toggle('cache');
+  document.getElementById('btnInventaire').onclick = basculerInventaire;
+  document.getElementById('btnDemolir').onclick = basculerDemolition;
+  document.getElementById('btnInteragir').onclick = interacter;
+  document.getElementById('btnOrienter').onclick = orienter;
   document.getElementById('btnSave').onclick = () => { sauverPartie(); notif('Partie sauvegardée'); };
   document.getElementById('btnReset').onclick = () => {
     if (confirm('Recommencer une nouvelle partie ? La sauvegarde sera effacée.')) {
@@ -1270,7 +1397,12 @@ if (typeof globalThis !== 'undefined' && globalThis.__ILE_TEST__) {
     RECIPES: RECIPES, BUILD: BUILD, TECHS: TECHS, BATEAU: BATEAU, ITEMS: ITEMS, TYPES_RESSOURCE: TYPES_RESSOURCE,
     calculElectricite: calculElectricite, livrerChantier: livrerChantier, verifierBateau: verifierBateau,
     insererSurTapis: insererSurTapis, insererMachine: insererMachine, positionValide: positionValide,
-    sauverPartie: sauverPartie, chargerPartie: chargerPartie, interacter: interacter
+    sauverPartie: sauverPartie, chargerPartie: chargerPartie, interacter: interacter,
+    souris: souris, selectionnerBuild: selectionnerBuild, essayerPlacer: essayerPlacer,
+    demolir: demolir, cyclerRecette: cyclerRecette, orienter: orienter, recolter: recolter,
+    estAPortee: estAPortee, basculerInventaire: basculerInventaire, basculerDemolition: basculerDemolition,
+    rechercher: rechercher, livrerDepuisInventaire: livrerDepuisInventaire, choisirCibleInteraction: choisirCibleInteraction,
+    handleClick: handleClick
   };
 }
 </script>
