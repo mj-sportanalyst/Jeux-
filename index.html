@@ -5,67 +5,120 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Île Déserte — Acte 1</title>
 <style>
+  :root {
+    --metal-0: #11171c;
+    --metal-1: #20282e;
+    --metal-2: #303a42;
+    --metal-3: #46525b;
+    --edge: #090d10;
+    --rivet: #89949b;
+    --text: #d9e0e3;
+    --muted: #96a2a8;
+    --orange: #e87522;
+    --yellow: #f2c14e;
+    --green: #79b791;
+    --red: #e05b4f;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1b2a; font-family: 'Segoe UI', Arial, sans-serif; color: #eceff1; }
-  #canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-  .panel { background: rgba(13, 27, 42, 0.92); border: 1px solid #2c3e50; border-radius: 8px; padding: 8px 10px; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--metal-0); color: var(--text); font-family: 'Arial Narrow', 'Roboto Condensed', 'Segoe UI', sans-serif; font-stretch: condensed; letter-spacing: .025em; }
+  #canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; background: #101d25; }
+  .panel { position: relative; background: radial-gradient(circle at 6px 6px, var(--rivet) 0 1.4px, #333d44 1.8px, transparent 2.4px), radial-gradient(circle at calc(100% - 6px) 6px, var(--rivet) 0 1.4px, #333d44 1.8px, transparent 2.4px), radial-gradient(circle at 6px calc(100% - 6px), var(--rivet) 0 1.4px, #333d44 1.8px, transparent 2.4px), radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), var(--rivet) 0 1.4px, #333d44 1.8px, transparent 2.4px), linear-gradient(135deg, #39454e, var(--metal-1) 58%, #171e23); border: 2px solid var(--edge); outline: 1px solid #59656d; box-shadow: inset 0 0 0 1px #59656d55, 0 5px 14px #0008; border-radius: 3px; padding: 9px 11px; }
   .cache { display: none !important; }
-  #haut { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between; pointer-events: none; gap: 8px; }
-  #objective { max-width: 55%; pointer-events: auto; }
-  #acte { color: #ffd54f; font-weight: bold; margin-bottom: 4px; }
-  #objTexte { font-size: 14px; }
-  #objIndice { font-size: 12px; color: #9fb3c8; margin-top: 4px; font-style: italic; }
-  #stats { min-width: 190px; font-size: 12px; text-align: right; }
-  #prodTitre { color: #ffd54f; margin-top: 4px; }
-  #prodListe div { white-space: nowrap; }
-  #boutons { position: absolute; top: 118px; right: 8px; display: flex; flex-direction: column; gap: 4px; }
-  button { background: #1f4e79; color: #fff; border: 1px solid #2c3e50; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 13px; }
-  button:hover { background: #2c6ca3; }
-  button:disabled { background: #37474f; color: #78909c; cursor: default; }
-  button.active { background: #b26a00; }
-  #actions { position: absolute; right: 8px; bottom: 90px; display: flex; gap: 4px; z-index: 15; }
-  #actions button { min-height: 38px; touch-action: manipulation; }
-  #droite { position: absolute; right: 8px; top: 300px; width: 200px; max-height: 45%; overflow-y: auto; font-size: 12px; }
-  #invTitre { color: #ffd54f; font-weight: bold; margin-bottom: 4px; }
-  #inventaire div { display: flex; justify-content: space-between; gap: 6px; }
-  #bas { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); text-align: center; }
-  #coutSelection { font-size: 13px; min-height: 20px; color: #ffd54f; margin-bottom: 4px; text-shadow: 0 1px 2px #000; }
-  #hotbar { display: flex; gap: 4px; }
-  .slot { width: 54px; height: 54px; background: rgba(13,27,42,0.92); border: 2px solid #2c3e50; border-radius: 8px; cursor: pointer; position: relative; font-size: 24px; display: flex; align-items: center; justify-content: center; }
-  .slot.sel { border-color: #ffd54f; background: rgba(255, 213, 79, 0.15); }
-  .slot.verrouille { opacity: 0.45; }
-  .slot .touche { position: absolute; top: 1px; left: 4px; font-size: 10px; color: #9fb3c8; }
-  .slot .cadenas { position: absolute; bottom: 0px; right: 3px; font-size: 12px; }
-  #panneauRecherche, #panneauAide { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 420px; max-width: 92%; max-height: 80%; overflow-y: auto; z-index: 20; }
-  #panneauRecherche h3, #panneauAide h3 { color: #ffd54f; margin-bottom: 8px; }
-  .techno { border: 1px solid #2c3e50; border-radius: 6px; padding: 6px; margin-bottom: 6px; font-size: 13px; }
-  .techno .cout { color: #9fb3c8; font-size: 12px; }
-  .techno button { float: right; }
-  #panneauAide { line-height: 1.6; font-size: 13px; }
-  #panneauAide b { color: #ffd54f; }
-  #ecranVictoire { position: absolute; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 30; }
-  #ecranVictoire .panel { text-align: center; max-width: 480px; padding: 24px; }
-  #vicTitre { color: #ffd54f; margin-bottom: 12px; }
+  .panel-title { color: var(--yellow); font-weight: 800; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; border-bottom: 1px solid #59656d; padding-bottom: 5px; margin-bottom: 6px; }
+  .panel-subtitle { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 10px; }
+  #haut { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; pointer-events: none; gap: 10px; }
+  #objective { max-width: 58%; pointer-events: auto; border-left: 4px solid var(--orange); }
+  #acte { color: var(--yellow); font-weight: 800; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 5px; font-size: 13px; }
+  #objTexte { font-size: 14px; line-height: 1.35; }
+  #objIndice { font-size: 12px; color: #b5c0c5; margin-top: 5px; font-style: normal; }
+  #stats { min-width: 210px; font-size: 12px; text-align: right; border-right: 4px solid var(--orange); }
+  #statsTemps, #statsPower { font-weight: 700; }
+  #prodTitre { color: var(--yellow); text-transform: uppercase; letter-spacing: .09em; margin-top: 6px; font-size: 11px; }
+  #prodListe div { white-space: nowrap; line-height: 1.45; }
+  #boutons { position: absolute; top: 122px; right: 10px; display: flex; flex-direction: column; gap: 5px; z-index: 8; }
+  button { background: linear-gradient(#46535c, #252e34 55%, #1a2228); color: var(--text); border: 2px solid var(--edge); outline: 1px solid #66737b; border-radius: 3px; padding: 6px 10px; cursor: pointer; font: 700 12px 'Arial Narrow', 'Segoe UI', sans-serif; text-transform: uppercase; letter-spacing: .06em; box-shadow: inset 0 1px #ffffff18, 0 2px 3px #0006; }
+  button:hover { background: linear-gradient(#5a6870, #34414a 55%, #222c32); color: var(--yellow); }
+  button:active { transform: translateY(1px); }
+  button:disabled { background: #242c31; color: #69767d; outline-color: #3d484f; cursor: default; transform: none; }
+  button.active { background: linear-gradient(#f09a3e, var(--orange) 60%, #a94816); color: #171b1e; outline-color: var(--yellow); }
+  #actions { position: absolute; right: 10px; bottom: 92px; display: flex; gap: 6px; z-index: 15; }
+  #actions button { min-width: 74px; min-height: 42px; border-color: #111; outline-color: var(--orange); font-size: 12px; }
+  #droite { position: absolute; right: 10px; top: 330px; width: 214px; max-height: 38%; overflow-y: auto; font-size: 12px; z-index: 7; }
+  #invTitre { color: var(--yellow); font-weight: 800; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 7px; font-size: 12px; }
+  #inventaire { display: grid; gap: 4px; }
+  .inv-ligne { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; padding: 3px 4px; background: #11181d66; border: 1px solid #46525b; }
+  .inv-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .inv-compteur { min-width: 29px; padding: 2px 4px; text-align: center; color: var(--yellow); background: #10161a; border: 1px solid #59656d; font-weight: 800; }
+  #minimapPanel { position: absolute; left: 10px; bottom: 92px; width: 156px; padding: 7px; z-index: 5; pointer-events: none; }
+  #minimap { display: block; width: 140px; height: 140px; background: #0c2533; border: 2px solid #0a0e11; outline: 1px solid #59656d; image-rendering: pixelated; }
+  .minimap-legend { display: flex; justify-content: space-between; color: var(--muted); font-size: 9px; text-transform: uppercase; margin-top: 5px; }
+  .legend-joueur { color: var(--orange); }
+  #bas { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); text-align: center; z-index: 10; }
+  #coutSelection { display: inline-block; font-size: 13px; min-height: 24px; color: var(--yellow); margin-bottom: 5px; padding: 3px 9px; background: #11181dcc; border: 1px solid #59656d; text-shadow: 0 1px 2px #000; }
+  #coutSelection:empty { display: none; }
+  #hotbar { display: flex; gap: 5px; padding: 7px; background: linear-gradient(135deg, #3d4942, #1b2328); border: 2px solid var(--edge); outline: 1px solid #68747b; box-shadow: 0 5px 14px #0009, inset 0 0 0 1px #68747b55; border-radius: 3px; }
+  .slot { width: 56px; height: 56px; background: radial-gradient(circle at 5px 5px, #78848b 0 1px, transparent 1.5px), linear-gradient(135deg, #303b42, #141b20); border: 2px solid #0a0e11; outline: 1px solid #59656d; border-radius: 2px; cursor: pointer; position: relative; font-size: 25px; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 8px #0008; }
+  .slot:hover { outline-color: var(--yellow); }
+  .slot.sel { border-color: var(--orange); outline: 2px solid var(--yellow); background: radial-gradient(circle at 5px 5px, var(--yellow) 0 1px, transparent 1.5px), linear-gradient(135deg, #574333, #252a2c); }
+  .slot.verrouille { opacity: .48; filter: grayscale(1); }
+  .slot .touche { position: absolute; top: 2px; left: 4px; font-size: 10px; color: #b5c0c5; font-weight: 800; }
+  .slot .cadenas { position: absolute; top: 1px; right: 3px; font-size: 12px; }
+  .slot .compteur { position: absolute; right: 3px; bottom: 2px; min-width: 20px; padding: 1px 3px; color: var(--yellow); background: #0c1115dd; border: 1px solid #59656d; font: 800 10px 'Arial Narrow', sans-serif; text-align: center; }
+  #panneauRecherche, #panneauAide { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 760px; max-width: 94%; max-height: 86%; overflow-y: auto; z-index: 20; border-top: 4px solid var(--orange); }
+  #panneauRecherche h3, #panneauAide h3 { color: var(--yellow); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 5px; }
+  #listeTechnos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 22px; padding: 12px 4px 18px; }
+  .techno { position: relative; min-height: 116px; border: 2px solid #46525b; background: linear-gradient(135deg, #2c373e, #151c21); padding: 9px 10px 34px; font-size: 13px; box-shadow: inset 0 0 0 1px #59656d55; }
+  .techno::before { content: ''; position: absolute; left: -23px; top: 50%; width: 21px; height: 2px; background: #66737b; }
+  .techno:nth-child(odd)::before { display: none; }
+  .techno:nth-child(n+3)::after { content: ''; position: absolute; top: -21px; left: 50%; width: 2px; height: 19px; background: #66737b; }
+  .techno.debloque { border-color: var(--green); box-shadow: inset 0 0 12px #79b79122; }
+  .techno.disponible { border-color: var(--orange); box-shadow: inset 0 0 12px #e8752222, 0 0 8px #e8752222; }
+  .techno.verrouille { opacity: .62; filter: grayscale(.5); }
+  .techno .tech-titre { color: var(--yellow); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; padding-right: 70px; }
+  .techno .tech-etat { display: inline-block; margin-top: 4px; padding: 2px 5px; font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; border: 1px solid currentColor; }
+  .techno.debloque .tech-etat { color: var(--green); }
+  .techno.disponible .tech-etat { color: var(--orange); }
+  .techno.verrouille .tech-etat { color: #8c989f; }
+  .techno .tech-desc { color: #b5c0c5; font-size: 11px; margin-top: 5px; }
+  .techno .cout { display: flex; flex-wrap: wrap; gap: 4px; color: var(--muted); font-size: 11px; margin-top: 7px; }
+  .cout-item { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px; background: #0e1418; border: 1px solid #46525b; }
+  .cout-item.manquant { color: #ef8c82; border-color: #8b4942; }
+  .techno button { position: absolute; right: 8px; bottom: 7px; padding: 4px 7px; font-size: 10px; }
+  #panneauAide { width: 520px; line-height: 1.65; font-size: 13px; }
+  #panneauAide b { color: var(--yellow); }
+  #ecranVictoire { position: absolute; inset: 0; background: #080d11dd; display: flex; align-items: center; justify-content: center; z-index: 30; }
+  #ecranVictoire .panel { text-align: center; max-width: 500px; padding: 26px; border-top: 4px solid var(--yellow); }
+  #vicTitre { color: var(--yellow); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 12px; }
   #vicStats { margin: 12px 0; line-height: 1.8; }
-  #vicTexte { color: #9fb3c8; margin-bottom: 16px; }
-  #notifs { position: absolute; bottom: 90px; left: 50%; transform: translateX(-50%); z-index: 40; pointer-events: none; }
-  .notif { background: rgba(13,27,42,0.95); border: 1px solid #ffd54f; border-radius: 6px; padding: 6px 14px; margin-top: 4px; font-size: 13px; text-align: center; }
-  #joystick { position: absolute; bottom: 90px; left: 20px; z-index: 15; }
-  #joyBase { width: 110px; height: 110px; border-radius: 50%; background: rgba(13,27,42,0.5); border: 2px solid #2c3e50; position: relative; }
-  #joyKnob { width: 46px; height: 46px; border-radius: 50%; background: rgba(255,213,79,0.6); position: absolute; left: 32px; top: 32px; }
-  #zoomIn, #zoomOut { position: absolute; right: 8px; font-size: 18px; width: 38px; height: 38px; padding: 0; }
-  #zoomIn { top: 250px; } #zoomOut { top: 294px; }
+  #vicTexte { color: #b5c0c5; margin-bottom: 16px; }
+  #notifs { position: absolute; bottom: 154px; left: 50%; transform: translateX(-50%); z-index: 40; pointer-events: none; }
+  .notif { background: linear-gradient(135deg, #39454e, #171e23); border: 2px solid var(--edge); border-left: 4px solid var(--orange); outline: 1px solid #68747b; border-radius: 2px; padding: 7px 14px; margin-top: 5px; font-size: 13px; text-align: center; box-shadow: 0 3px 8px #0008; }
+  #joystick { position: absolute; bottom: 92px; left: 20px; z-index: 15; }
+  #joyBase { width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(circle, #35414988, #11181dcc); border: 3px solid #0a0e11; outline: 2px solid #68747b; position: relative; box-shadow: inset 0 0 14px #0008; }
+  #joyKnob { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f2c14e, var(--orange) 70%); border: 2px solid #111; position: absolute; left: 32px; top: 32px; box-shadow: 0 2px 5px #0008; }
+  #zoomIn, #zoomOut { position: absolute; right: 224px; font-size: 19px; width: 40px; height: 40px; padding: 0; z-index: 8; }
+  #zoomIn { bottom: 142px; } #zoomOut { bottom: 188px; }
   @media (max-width: 800px) {
+    #minimapPanel { display: none; }
     #droite { display: none; }
-    #droite.visible { display: block; top: auto; bottom: 170px; max-height: 30%; }
-    #stats { min-width: 130px; font-size: 10px; }
-    #objective { max-width: 60%; }
+    #droite.visible { display: block; top: auto; bottom: 170px; left: 8px; right: auto; max-height: 30%; }
+    #stats { min-width: 140px; font-size: 10px; }
+    #objective { max-width: 62%; }
     #objTexte { font-size: 11px; }
-    .slot { width: 44px; height: 44px; font-size: 19px; }
-    #boutons { top: 150px; }
-    #actions { bottom: 80px; }
-    #actions button { font-size: 12px; padding: 8px; }
-    button { font-size: 11px; padding: 5px 7px; }
+    #objIndice { font-size: 10px; }
+    .slot { width: 45px; height: 45px; font-size: 20px; }
+    #hotbar { gap: 3px; padding: 5px; }
+    #boutons { top: 150px; right: 8px; }
+    #actions { bottom: 80px; right: 8px; }
+    #actions button { min-width: 62px; min-height: 40px; font-size: 11px; padding: 7px; }
+    #zoomIn, #zoomOut { right: 8px; width: 36px; height: 36px; }
+    #zoomIn { bottom: 238px; } #zoomOut { bottom: 280px; }
+    #panneauRecherche, #panneauAide { width: 94%; max-height: 88%; }
+    #listeTechnos { grid-template-columns: 1fr; gap: 12px; }
+    .techno { min-height: 105px; }
+    .techno::before, .techno:nth-child(n+3)::after { display: none; }
+    #notifs { bottom: 142px; width: 90%; }
+    button { font-size: 10px; padding: 5px 7px; }
   }
 </style>
 </head>
@@ -83,6 +136,11 @@
     <div id="prodTitre">Production / min</div>
     <div id="prodListe"></div>
   </div>
+</div>
+<div id="minimapPanel" class="panel">
+  <div class="panel-title">Carte de l'île</div>
+  <canvas id="minimap" width="140" height="140"></canvas>
+  <div class="minimap-legend"><span>Usines</span><span class="legend-joueur">■ Vous</span></div>
 </div>
 <div id="boutons">
   <button id="btnRecherche">Recherche (T)</button>
@@ -106,6 +164,7 @@
 </div>
 <div id="panneauRecherche" class="panel cache">
   <h3>Arbre de recherche</h3>
+  <div class="panel-subtitle">Cases reliées · dépenses les ressources produites</div>
   <div id="listeTechnos"></div>
   <button id="btnFermeRecherche">Fermer</button>
 </div>
@@ -655,7 +714,7 @@ function maj(dt) {
   while (S.prod.length && S.prod[0].t < S.temps - 60) S.prod.shift();
 }
 
-let canvas = null, ctx = null;
+let canvas = null, ctx = null, miniCtx = null;
 let tempsRendu = 0;
 
 function redimensionner() {
@@ -672,169 +731,360 @@ function positionValide(type, x, y) {
   return !e;
 }
 
+function polypoints(points, remplissage, contour) {
+  ctx.beginPath();
+  ctx.moveTo(points[0][0], points[0][1]);
+  for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+  ctx.closePath();
+  if (remplissage) { ctx.fillStyle = remplissage; ctx.fill(); }
+  if (contour) { ctx.strokeStyle = contour; ctx.stroke(); }
+}
+function cerclex(x, y, r, couleur) {
+  ctx.fillStyle = couleur;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+}
+function traitx(x1, y1, x2, y2, couleur, largeur) {
+  ctx.strokeStyle = couleur;
+  ctx.lineWidth = largeur || 1;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+function rivetx(x, y) {
+  cerclex(x, y, 1.25, '#0b1115');
+  cerclex(x - .35, y - .35, .55, '#a1abb0');
+}
+function ombrex(px, py, large) {
+  ctx.fillStyle = 'rgba(0,0,0,0.32)';
+  ctx.beginPath();
+  ctx.ellipse(px + 16, py + 27, large || 13, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+function bordtuile(px, py, dx, dy, couleur, largeur) {
+  ctx.strokeStyle = couleur;
+  ctx.lineWidth = largeur || 2;
+  ctx.beginPath();
+  if (dx === 1) { ctx.moveTo(px + TILE, py + 2); ctx.lineTo(px + TILE, py + TILE - 2); }
+  else if (dx === -1) { ctx.moveTo(px, py + 2); ctx.lineTo(px, py + TILE - 2); }
+  else if (dy === 1) { ctx.moveTo(px + 2, py + TILE); ctx.lineTo(px + TILE - 2, py + TILE); }
+  else { ctx.moveTo(px + 2, py); ctx.lineTo(px + TILE - 2, py); }
+  ctx.stroke();
+}
+
 function dessinerTuile(x, y) {
   const t = tuiles[y][x];
+  if (!t) return;
   const px = x * TILE, py = y * TILE;
   const h = hash2(x, y);
+  let cote = false;
+  for (const d of DIRS) {
+    const nx = x + d[0], ny = y + d[1];
+    if (inBounds(nx, ny) && tuiles[ny][nx] && (t === 'eau') !== (tuiles[ny][nx] === 'eau')) cote = true;
+  }
   if (t === 'eau') {
-    ctx.fillStyle = h > 0.5 ? '#1565c0' : '#1976d2';
+    ctx.fillStyle = cote ? (h > .5 ? '#1b5363' : '#195060') : (h > .5 ? '#103b52' : '#0e354b');
     ctx.fillRect(px, py, TILE, TILE);
-    const vague = Math.sin(tempsRendu * 2 + x * 0.7 + y * 0.4) * 4;
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-    ctx.beginPath();
-    ctx.moveTo(px + 4, py + 10 + vague);
-    ctx.lineTo(px + 14, py + 10 + vague);
-    ctx.moveTo(px + 18, py + 24 - vague);
-    ctx.lineTo(px + 28, py + 24 - vague);
-    ctx.stroke();
+    ctx.fillStyle = 'rgba(5,25,38,0.18)';
+    ctx.fillRect(px, py + 20, TILE, 12);
+    for (let k = 0; k < 2; k++) {
+      const vague = Math.sin(tempsRendu * 1.8 + x * .7 + y * .4 + k * 2) * 3;
+      traitx(px + 3 + k * 13, py + 9 + k * 12 + vague, px + 13 + k * 13, py + 9 + k * 12 + vague, 'rgba(157,207,207,0.25)', 1);
+    }
+    if (h > .82) traitx(px + 21, py + 5, px + 27, py + 5, 'rgba(210,235,221,0.32)', 1);
   } else if (t === 'sable') {
-    ctx.fillStyle = h > 0.5 ? '#e6d8a8' : '#ddcb96';
+    ctx.fillStyle = h > .5 ? '#9b8961' : '#927f59';
     ctx.fillRect(px, py, TILE, TILE);
+    for (let k = 0; k < 7; k++) {
+      const rx = hash2(x * 19 + k, y * 23);
+      const ry = hash2(x * 31, y * 17 + k);
+      ctx.fillStyle = k % 2 ? '#b29e70' : '#75684e';
+      ctx.fillRect(px + 2 + rx * 27, py + 2 + ry * 27, 1.5, 1.5);
+    }
+    traitx(px + 4, py + 21, px + 13, py + 18, '#c0aa78', 1);
+    traitx(px + 17, py + 27, px + 28, py + 24, '#75684e', 1);
   } else {
-    ctx.fillStyle = h > 0.66 ? '#4caf50' : h > 0.33 ? '#43a047' : '#388e3c';
+    ctx.fillStyle = h > .66 ? '#3c5538' : h > .33 ? '#354c34' : '#2e452f';
     ctx.fillRect(px, py, TILE, TILE);
+    for (let k = 0; k < 4; k++) {
+      const rx = hash2(x * 13 + k, y * 29);
+      const ry = hash2(x * 37, y * 11 + k);
+      ctx.fillStyle = k % 2 ? '#4b4935' : '#29392b';
+      ctx.fillRect(px + 2 + rx * 25, py + 3 + ry * 24, 4 + rx * 5, 2 + ry * 3);
+    }
+    for (let k = 0; k < 3; k++) {
+      const gx = px + 4 + hash2(x * 7 + k, y * 41) * 23;
+      const gy = py + 7 + hash2(x * 43, y * 5 + k) * 20;
+      traitx(gx, gy + 3, gx - 2, gy, '#587044', 1);
+      traitx(gx, gy + 3, gx + 2, gy - 1, '#6b7d4c', 1);
+    }
+    if (h > .78) {
+      ctx.fillStyle = '#69716a';
+      ctx.fillRect(px + 22, py + 22, 3, 2);
+      ctx.fillStyle = '#252f2a';
+      ctx.fillRect(px + 22, py + 24, 4, 1);
+    }
+  }
+  for (const d of DIRS) {
+    const nx = x + d[0], ny = y + d[1];
+    if (!inBounds(nx, ny) || !tuiles[ny][nx]) continue;
+    const n = tuiles[ny][nx];
+    if ((t === 'eau') !== (n === 'eau')) {
+      const foam = Math.sin(tempsRendu * 2 + x + y) > 0 ? 'rgba(189,220,198,0.42)' : 'rgba(126,181,174,0.30)';
+      bordtuile(px, py, d[0], d[1], foam, 2);
+    } else if ((t === 'herbe' && n === 'sable') || (t === 'sable' && n === 'herbe')) {
+      bordtuile(px, py, d[0], d[1], 'rgba(79,70,48,0.38)', 3);
+    }
   }
 }
 
 function dessinerRessource(e) {
   const px = e.x * TILE, py = e.y * TILE;
+  ombrex(px, py, e.type === 'arbre' ? 12 : 10);
   if (e.type === 'arbre') {
-    ctx.fillStyle = '#6d4c41';
-    ctx.fillRect(px + 13, py + 18, 6, 12);
-    ctx.fillStyle = '#2e7d32';
-    ctx.fillRect(px + 5, py + 2, 22, 18);
-    ctx.fillStyle = '#43a047';
-    ctx.fillRect(px + 8, py + 4, 12, 10);
+    const sway = Math.sin(tempsRendu * 1.4 + e.x) * 1.1;
+    polypoints([[px + 12, py + 29], [px + 14, py + 14], [px + 19, py + 14], [px + 21, py + 29]], '#59432e', '#2d281f');
+    traitx(px + 16, py + 18, px + 10 + sway, py + 10, '#59432e', 3);
+    cerclex(px + 15 + sway, py + 10, 10, '#203e2b');
+    cerclex(px + 8 + sway, py + 13, 7, '#294a30');
+    cerclex(px + 22 + sway, py + 14, 7, '#294a30');
+    cerclex(px + 14 + sway, py + 6, 6, '#46613a');
+    ctx.fillStyle = '#708052';
+    ctx.fillRect(px + 10 + sway, py + 5, 5, 3);
   } else if (e.type === 'rocher') {
-    ctx.fillStyle = '#78909c';
-    ctx.fillRect(px + 6, py + 10, 20, 16);
-    ctx.fillStyle = '#90a4ae';
-    ctx.fillRect(px + 9, py + 6, 12, 10);
+    polypoints([[px + 5, py + 25], [px + 8, py + 12], [px + 17, py + 7], [px + 27, py + 14], [px + 29, py + 26]], '#59666b', '#252e32');
+    polypoints([[px + 8, py + 12], [px + 17, py + 7], [px + 20, py + 17], [px + 12, py + 20]], '#819095');
+    polypoints([[px + 20, py + 17], [px + 27, py + 14], [px + 29, py + 26], [px + 20, py + 25]], '#3e4b51');
+    traitx(px + 12, py + 20, px + 18, py + 17, '#a4afb1', 1);
   } else if (e.type === 'fer' || e.type === 'charbon') {
-    ctx.fillStyle = e.type === 'fer' ? '#8d6e63' : '#37474f';
-    ctx.fillRect(px + 5, py + 8, 22, 18);
-    ctx.fillStyle = e.type === 'fer' ? '#ff8a65' : '#212121';
-    ctx.fillRect(px + 9, py + 12, 5, 5);
-    ctx.fillRect(px + 18, py + 16, 5, 5);
-    ctx.fillRect(px + 13, py + 20, 4, 4);
+    const fer = e.type === 'fer';
+    polypoints([[px + 4, py + 26], [px + 7, py + 12], [px + 16, py + 7], [px + 27, py + 13], [px + 29, py + 26]], fer ? '#66534a' : '#303b42', '#171e22');
+    polypoints([[px + 8, py + 13], [px + 16, py + 8], [px + 20, py + 18], [px + 12, py + 21]], fer ? '#806a58' : '#46545b');
+    const mineral = fer ? '#e58a52' : '#151c22';
+    polypoints([[px + 10, py + 14], [px + 14, py + 10], [px + 17, py + 15], [px + 13, py + 19]], mineral);
+    polypoints([[px + 19, py + 16], [px + 23, py + 12], [px + 26, py + 18], [px + 22, py + 22]], mineral);
+    if (fer) traitx(px + 12, py + 12, px + 14, py + 10, '#ffd09a', 1);
   } else if (e.type === 'dune') {
-    ctx.fillStyle = '#d7c58a';
-    ctx.fillRect(px + 4, py + 14, 24, 12);
-    ctx.fillStyle = '#e6d8a8';
-    ctx.fillRect(px + 9, py + 8, 14, 10);
+    ctx.fillStyle = '#b29c6c';
+    ctx.beginPath();
+    ctx.ellipse(px + 16, py + 21, 13, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#c7b17c';
+    ctx.beginPath();
+    ctx.ellipse(px + 13, py + 16, 8, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    traitx(px + 5, py + 25, px + 15, py + 22, '#806f50', 1);
+    traitx(px + 17, py + 27, px + 28, py + 24, '#806f50', 1);
   }
 }
 
 function barreProgress(e, ratio, couleur) {
-  ctx.fillStyle = 'rgba(0,0,0,0.5)';
-  ctx.fillRect(e.x * TILE + 4, e.y * TILE - 6, 24, 4);
+  const px = e.x * TILE, py = e.y * TILE;
+  ctx.fillStyle = '#0b1115';
+  ctx.fillRect(px + 3, py - 7, 26, 6);
+  ctx.fillStyle = '#46525b';
+  ctx.fillRect(px + 4, py - 6, 24, 4);
+  ctx.fillStyle = couleur || '#f2c14e';
+  ctx.fillRect(px + 4, py - 6, 24 * Math.max(0, Math.min(1, ratio)), 4);
+}
+
+function etatVisuelMachine(e) {
+  if (e.type === 'assembleur' && S.power && S.power.ratio < 1) return S.power.ratio <= 0 ? 'sans' : 'limite';
+  return e.active ? 'marche' : 'arret';
+}
+function voyantMachine(e, x, y) {
+  const etat = etatVisuelMachine(e);
+  const couleur = etat === 'marche' ? '#83e39b' : etat === 'limite' ? '#f2c14e' : etat === 'sans' ? '#e05b4f' : '#65727a';
+  cerclex(x, y, 3.5, '#0a1014');
+  ctx.save();
+  ctx.shadowColor = couleur;
+  ctx.shadowBlur = etat === 'arret' ? 2 : 7;
+  cerclex(x, y, 2.1, couleur);
+  ctx.restore();
+}
+function baseMachine(e, couleur) {
+  const px = e.x * TILE, py = e.y * TILE;
+  ombrex(px, py, 14);
+  ctx.fillStyle = '#0a1014';
+  ctx.fillRect(px + 2, py + 3, 28, 27);
+  ctx.fillStyle = '#46535b';
+  ctx.fillRect(px + 4, py + 4, 24, 23);
   ctx.fillStyle = couleur;
-  ctx.fillRect(e.x * TILE + 4, e.y * TILE - 6, 24 * Math.min(1, ratio), 4);
+  ctx.fillRect(px + 5, py + 5, 22, 4);
+  ctx.fillStyle = '#252f35';
+  ctx.fillRect(px + 5, py + 23, 22, 3);
+  ctx.fillStyle = '#26333a';
+  ctx.fillRect(px + 27, py + 10, 4, 12);
+  ctx.fillStyle = '#718088';
+  ctx.fillRect(px + 28, py + 10, 1, 12);
+  rivetx(px + 6, py + 7); rivetx(px + 25, py + 7); rivetx(px + 6, py + 24); rivetx(px + 25, py + 24);
+  voyantMachine(e, px + 8, py + 12);
+}
+function engrenagex(x, y, r, angle, couleur) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.fillStyle = couleur;
+  for (let i = 0; i < 8; i++) {
+    ctx.rotate(Math.PI / 4);
+    ctx.fillRect(-1.2, -r - 2, 2.4, 4);
+  }
+  cerclex(0, 0, r, couleur);
+  cerclex(0, 0, Math.max(1.5, r * .35), '#172126');
+  ctx.restore();
+}
+function fumeeMachine(e, x, y) {
+  if (Math.random() < .13) particles.push({ kind: 'smoke', x: x, y: y, vx: (Math.random() - .5) * 7, vy: -17, life: 1 });
+}
+function etincellesMachine(e, x, y) {
+  if (Math.random() < .07) particles.push({ kind: 'spark', x: x, y: y, vx: (Math.random() - .5) * 28, vy: -12 - Math.random() * 15, life: .7 });
 }
 
 function dessinerMachine(e) {
   const px = e.x * TILE, py = e.y * TILE;
-  ctx.fillStyle = '#37474f';
-  ctx.fillRect(px + 1, py + 1, 30, 30);
-  ctx.fillStyle = '#546e7a';
-  ctx.fillRect(px + 3, py + 3, 26, 26);
   if (e.type === 'foreuse') {
-    ctx.fillStyle = '#8d6e63';
-    ctx.fillRect(px + 8, py + 6, 4, 20);
-    ctx.fillRect(px + 20, py + 6, 4, 20);
-    ctx.fillRect(px + 8, py + 6, 16, 4);
-    ctx.fillStyle = e.active ? '#ffd54f' : '#78909c';
-    ctx.fillRect(px + 13, py + 12, 6, 6);
+    baseMachine(e, '#76513a');
+    const move = e.active ? Math.sin(tempsRendu * 9) * 2 : 0;
+    traitx(px + 12, py + 25, px + 12, py + 7 + move, '#252e33', 3);
+    traitx(px + 21, py + 25, px + 21, py + 7 - move, '#252e33', 3);
+    traitx(px + 11, py + 8 + move, px + 22, py + 8 - move, '#a07a51', 3);
+    ctx.fillStyle = '#c1ccd0';
+    ctx.fillRect(px + 15, py + 10 + move, 3, 13);
+    engrenagex(px + 23, py + 18, 4, e.active ? tempsRendu * 5 : 0, '#b78b52');
+    traitx(px + 28, py + 13, px + 28, py + 23, '#e87522', 2);
+    if (e.active) barreProgress(e, (e.progress % 1.2) / 1.2, '#f2c14e');
   } else if (e.type === 'scierie') {
-    ctx.fillStyle = '#8a5a2b';
-    ctx.fillRect(px + 5, py + 20, 22, 6);
-    const a = e.active ? tempsRendu * 10 : 0;
-    ctx.strokeStyle = '#cfd8dc';
-    ctx.beginPath();
-    ctx.moveTo(px + 16 + Math.cos(a) * 8, py + 13 + Math.sin(a) * 8);
-    ctx.lineTo(px + 16 - Math.cos(a) * 8, py + 13 - Math.sin(a) * 8);
-    ctx.stroke();
+    baseMachine(e, '#76513a');
+    ctx.fillStyle = '#8a5a32';
+    ctx.fillRect(px + 6, py + 21, 20, 5);
+    ctx.fillStyle = '#c28a4c';
+    ctx.fillRect(px + 7, py + 21, 18, 2);
+    const angle = e.active ? tempsRendu * 12 : 0;
+    cerclex(px + 16, py + 13, 8, '#202a30');
+    cerclex(px + 16, py + 13, 6, '#aab7bc');
+    traitx(px + 16 - Math.cos(angle) * 6, py + 13 - Math.sin(angle) * 6, px + 16 + Math.cos(angle) * 6, py + 13 + Math.sin(angle) * 6, '#e1e8e9', 2);
+    cerclex(px + 16, py + 13, 2, '#46535b');
+    ctx.fillStyle = '#e87522';
+    ctx.fillRect(px + 5, py + 7, 4, 10);
+    if (e.active) { barreProgress(e, e.progress / RECIPES[e.recette].temps, '#f2c14e'); etincellesMachine(e, px + 21, py + 18); }
   } else if (e.type === 'four') {
-    ctx.fillStyle = e.active ? '#ff5722' : '#4e342e';
-    ctx.fillRect(px + 9, py + 12, 14, 12);
-    ctx.fillStyle = '#212121';
-    ctx.fillRect(px + 6, py + 4, 20, 5);
-    if (e.active) barreProgress(e, e.progress / RECIPES[e.recette].temps, '#ff8a65');
-  } else if (e.type === 'assembleur') {
-    ctx.fillStyle = '#1e88e5';
-    ctx.fillRect(px + 6, py + 6, 20, 20);
-    ctx.fillStyle = e.active ? '#ffd54f' : '#37474f';
-    ctx.fillRect(px + 13, py + 13, 6, 6);
-    if (e.active) barreProgress(e, e.progress / RECIPES[e.recette].temps, '#ffd54f');
-    if (S.power && S.power.ratio < 1) {
-      ctx.fillStyle = '#ef5350';
-      ctx.fillRect(px + 24, py + 4, 5, 5);
+    baseMachine(e, '#694438');
+    ctx.fillStyle = '#202a30';
+    ctx.fillRect(px + 19, py + 1, 7, 13);
+    ctx.fillStyle = '#59666b';
+    ctx.fillRect(px + 20, py + 1, 5, 3);
+    ctx.fillStyle = '#171e22';
+    ctx.fillRect(px + 8, py + 13, 15, 12);
+    ctx.fillStyle = e.active ? '#f06b32' : '#4e342e';
+    ctx.fillRect(px + 10, py + 15, 11, 8);
+    if (e.active) {
+      ctx.fillStyle = '#ffd06a';
+      ctx.fillRect(px + 12, py + 17, 7, 4);
+      fumeeMachine(e, px + 22, py + 1);
+      barreProgress(e, e.progress / RECIPES[e.recette].temps, '#e87522');
     }
+    traitx(px + 7, py + 11, px + 25, py + 11, '#9a6a4c', 1);
+    traitx(px + 7, py + 26, px + 25, py + 26, '#9a6a4c', 1);
+  } else if (e.type === 'assembleur') {
+    baseMachine(e, '#31566a');
+    engrenagex(px + 16, py + 16, 6, e.active ? tempsRendu * 4 : 0, '#8fa8b2');
+    const arm = e.active ? Math.sin(tempsRendu * 7) * 4 : 0;
+    traitx(px + 7, py + 9, px + 13 + arm, py + 14, '#c1ccd0', 3);
+    traitx(px + 25, py + 9, px + 19 - arm, py + 14, '#c1ccd0', 3);
+    cerclex(px + 13 + arm, py + 14, 2.5, '#e87522');
+    cerclex(px + 19 - arm, py + 14, 2.5, '#e87522');
+    ctx.fillStyle = '#1b2b35';
+    ctx.fillRect(px + 12, py + 23, 8, 3);
+    if (S.power && S.power.ratio < 1) voyantMachine(e, px + 24, py + 8);
+    if (e.active) { barreProgress(e, e.progress / RECIPES[e.recette].temps, '#f2c14e'); etincellesMachine(e, px + 16, py + 10); }
   } else if (e.type === 'generateur') {
-    ctx.fillStyle = '#f9a825';
-    ctx.fillRect(px + 5, py + 18, 22, 8);
-    const piston = e.active ? Math.sin(tempsRendu * 12) * 4 : 0;
-    ctx.fillStyle = '#eceff1';
-    ctx.fillRect(px + 14 + piston, py + 6, 5, 12);
+    baseMachine(e, '#756333');
+    ctx.fillStyle = '#202a30';
+    ctx.fillRect(px + 20, py + 1, 6, 12);
+    ctx.fillStyle = '#f2c14e';
+    ctx.fillRect(px + 6, py + 18, 20, 4);
+    ctx.fillStyle = '#20282e';
+    for (let k = 0; k < 4; k++) ctx.fillRect(px + 7 + k * 5, py + 18, 2, 4);
+    const piston = e.active ? Math.sin(tempsRendu * 13) * 3 : 0;
+    ctx.fillStyle = '#d5dee0';
+    ctx.fillRect(px + 14 + piston, py + 7, 4, 10);
+    ctx.fillStyle = '#e87522';
+    ctx.fillRect(px + 7, py + 24, 18 * Math.max(0, Math.min(1, (e.burn || 0) / 10)), 2);
+    if (e.active) { fumeeMachine(e, px + 23, py + 1); etincellesMachine(e, px + 10, py + 15); }
   } else if (e.type === 'panneau') {
-    ctx.fillStyle = '#0d47a1';
-    ctx.fillRect(px + 4, py + 4, 24, 24);
-    ctx.strokeStyle = '#64b5f6';
-    ctx.beginPath();
-    ctx.moveTo(px + 12, py + 4); ctx.lineTo(px + 12, py + 28);
-    ctx.moveTo(px + 20, py + 4); ctx.lineTo(px + 20, py + 28);
-    ctx.moveTo(px + 4, py + 16); ctx.lineTo(px + 28, py + 16);
-    ctx.stroke();
-  }
-  if (e.type === 'four' && e.active && Math.random() < 0.15) {
-    particles.push({ x: px + 16, y: py + 4, vx: (Math.random() - 0.5) * 8, vy: -18, life: 1 });
+    ombrex(px, py, 13);
+    ctx.fillStyle = '#17232e';
+    ctx.fillRect(px + 3, py + 4, 26, 24);
+    polypoints([[px + 5, py + 6], [px + 27, py + 3], [px + 29, py + 25], [px + 7, py + 28]], '#174f78', '#0b1b29');
+    for (let k = 1; k < 4; k++) traitx(px + 5 + k * 6, py + 6 - k * .7, px + 7 + k * 6, py + 27 - k * .7, '#5fa6c9', 1);
+    traitx(px + 6, py + 15, px + 28, py + 12, '#5fa6c9', 1);
+    traitx(px + 7, py + 22, px + 29, py + 19, '#5fa6c9', 1);
+    const glint = (tempsRendu * 12) % 24;
+    traitx(px + 8 + glint, py + 7, px + 12 + glint, py + 6, 'rgba(220,245,255,0.65)', 1);
+    ctx.fillStyle = '#59656d';
+    ctx.fillRect(px + 15, py + 27, 3, 4);
   }
 }
 
 function dessinerTapis(b) {
   const px = b.x * TILE, py = b.y * TILE;
-  ctx.fillStyle = '#263238';
-  ctx.fillRect(px, py, TILE, TILE);
-  const dx = DIRS[b.dir][0], dy = DIRS[b.dir][1];
-  ctx.strokeStyle = '#78909c';
-  ctx.lineWidth = 2;
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.fillRect(px + 2, py + 27, 29, 5);
+  ctx.save();
+  ctx.translate(px + 16, py + 16);
+  ctx.rotate(b.dir * Math.PI / 2);
+  ctx.fillStyle = '#0c1318';
+  ctx.fillRect(-16, -16, 32, 32);
+  ctx.fillStyle = '#46535b';
+  ctx.fillRect(-16, -13, 32, 26);
+  ctx.fillStyle = '#1c272d';
+  ctx.fillRect(-16, -9, 32, 18);
+  ctx.fillStyle = '#718088';
+  ctx.fillRect(-16, -14, 32, 2);
+  ctx.fillRect(-16, 12, 32, 2);
   for (let k = 0; k < 4; k++) {
-    const p = ((tempsRendu * 2 + k * 0.25) % 1);
-    const cx = px + 16 + dx * (p * TILE - 16);
-    const cy = py + 16 + dy * (p * TILE - 16);
-    ctx.beginPath();
-    ctx.moveTo(cx - dy * 10, cy + dx * 10);
-    ctx.lineTo(cx + dy * 10, cy - dx * 10);
-    ctx.stroke();
+    const x = -16 + ((tempsRendu * 18 + k * 8) % 32);
+    traitx(x - 3, -4, x + 2, 0, '#e87522', 2);
+    traitx(x + 2, 0, x - 3, 4, '#e87522', 2);
   }
-  ctx.lineWidth = 1;
   for (const it of b.items) {
+    const x = it.pos * TILE - 16;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fillRect(x - 4, 4, 11, 3);
+    ctx.fillStyle = '#0b1115';
+    ctx.fillRect(x - 6, -6, 12, 12);
     ctx.fillStyle = ITEMS[it.item].couleur;
-    const ix = px + 16 + dx * (it.pos * TILE - 16);
-    const iy = py + 16 + dy * (it.pos * TILE - 16);
-    ctx.fillRect(ix - 5, iy - 5, 10, 10);
+    ctx.fillRect(x - 5, -5, 10, 10);
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.fillRect(x - 4, -4, 3, 2);
   }
+  ctx.restore();
 }
 
 function dessinerBras(b) {
   const px = b.x * TILE + 16, py = b.y * TILE + 16;
-  ctx.fillStyle = '#37474f';
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.beginPath();
-  ctx.arc(px, py, 9, 0, Math.PI * 2);
+  ctx.ellipse(px + 2, py + 10, 11, 4, 0, 0, Math.PI * 2);
   ctx.fill();
+  cerclex(px, py, 10, '#11191e');
+  cerclex(px, py, 8, '#46535b');
+  rivetx(px - 5, py - 5); rivetx(px + 5, py + 5);
   const angleBase = Math.atan2(DIRS[b.dir][1], DIRS[b.dir][0]);
   const angle = b.etat === 'prise' ? angleBase : angleBase + Math.PI;
-  const balancement = b.etat === 'idle' && b.portage ? 0 : Math.sin(b.t * 8) * 0.15;
+  const balancement = Math.sin(b.t * 8) * .12;
   const ex = px + Math.cos(angle + balancement) * 13;
   const ey = py + Math.sin(angle + balancement) * 13;
-  ctx.strokeStyle = '#ffb74d';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(px, py);
-  ctx.lineTo(ex, ey);
-  ctx.stroke();
-  ctx.lineWidth = 1;
+  traitx(px, py, ex, ey, '#11191e', 7);
+  traitx(px, py, ex, ey, '#e87522', 4);
+  cerclex(px, py, 4, '#f2c14e');
+  cerclex(ex, ey, 3.5, '#46535b');
+  traitx(ex - 2, ey - 3, ex + 2, ey + 3, '#c1ccd0', 1.5);
   if (b.portage) {
+    ctx.fillStyle = '#0b1115';
+    ctx.fillRect(ex - 6, ey - 6, 12, 12);
     ctx.fillStyle = ITEMS[b.portage].couleur;
     ctx.fillRect(ex - 5, ey - 5, 10, 10);
   }
@@ -842,52 +1092,99 @@ function dessinerBras(b) {
 
 function dessinerChantier(e) {
   const px = e.x * TILE, py = e.y * TILE;
-  ctx.fillStyle = '#6d4c41';
-  ctx.fillRect(px + 2, py + 18, 28, 10);
-  ctx.fillStyle = '#8a5a2b';
-  ctx.fillRect(px + 4, py + 14, 24, 6);
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(px + 16, py + 29, 16, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  polypoints([[px + 2, py + 17], [px + 29, py + 17], [px + 25, py + 29], [px + 7, py + 29]], '#59432e', '#211d18');
+  ctx.fillStyle = '#9a6a3e';
+  ctx.fillRect(px + 5, py + 18, 22, 4);
+  ctx.fillStyle = '#c28a4c';
+  ctx.fillRect(px + 6, py + 18, 20, 1);
+  ctx.fillStyle = '#46535b';
+  ctx.fillRect(px + 8, py + 23, 18, 2);
+  rivetx(px + 8, py + 20); rivetx(px + 24, py + 20);
   const voiles = e.livre.voile || 0;
   const moteurs = e.livre.moteur || 0;
   const gouvernail = e.livre.gouvernail || 0;
   if (voiles > 0) {
-    ctx.fillStyle = '#5d4037';
-    ctx.fillRect(px + 15, py - 14, 3, 30);
-    ctx.fillStyle = '#fff8e1';
-    ctx.fillRect(px + 18, py - 12, 12 * Math.min(1, voiles / 5), 14);
+    ctx.fillStyle = '#3c2d22';
+    ctx.fillRect(px + 15, py - 15, 3, 33);
+    polypoints([[px + 18, py - 13], [px + 18 + 12 * Math.min(1, voiles / 5), py - 10], [px + 18 + 10 * Math.min(1, voiles / 5), py + 3], [px + 18, py + 1]], '#e6e0c8', '#8e8773');
+    traitx(px + 18, py - 12, px + 18, py + 1, '#b5ad96', 1);
   }
   if (moteurs > 0) {
-    ctx.fillStyle = '#90a4ae';
-    ctx.fillRect(px + 4, py + 28, 6, 4 + moteurs * 2);
-    ctx.fillRect(px + 22, py + 28, 6, 4 + moteurs * 2);
+    ctx.fillStyle = '#26333a';
+    ctx.fillRect(px + 4, py + 27, 7, 4 + moteurs * 2);
+    ctx.fillRect(px + 21, py + 27, 7, 4 + moteurs * 2);
+    ctx.fillStyle = '#aab7bc';
+    ctx.fillRect(px + 5, py + 27, 5, 2);
+    ctx.fillRect(px + 22, py + 27, 5, 2);
+    if (Math.random() < .06) particles.push({ kind: 'smoke', x: px + 7, y: py + 27, vx: -5, vy: -14, life: .8 });
   }
   if (gouvernail > 0) {
     ctx.fillStyle = '#a1887f';
-    ctx.fillRect(px + 27, py + 12, 4, 14);
+    ctx.fillRect(px + 27, py + 11, 4, 16);
+    ctx.fillStyle = '#d0b29a';
+    ctx.fillRect(px + 28, py + 12, 1, 13);
   }
   let total = 0, fait = 0;
   for (const p of BATEAU) { total += p.quant; fait += Math.min(p.quant, e.livre[p.item] || 0); }
-  barreProgress(e, fait / total, '#ffd54f');
+  barreProgress(e, fait / total, '#f2c14e');
 }
 
 function dessinerJoueur() {
   const j = S.joueur;
-  const bob = Math.sin(j.anim) * 1.5;
+  const bob = Math.sin(j.anim) * 1.4;
   const px = j.x, py = j.y + bob;
-  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ctx.beginPath();
-  ctx.ellipse(j.x, j.y + 12, 8, 3, 0, 0, Math.PI * 2);
+  ctx.ellipse(j.x, j.y + 13, 9, 3.5, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#37474f';
-  ctx.fillRect(px - 6, py + 6, 4, 6);
-  ctx.fillRect(px + 2, py + 6, 4, 6);
+  const pas = Math.sin(j.anim) * 2;
+  ctx.fillStyle = '#202a30';
+  ctx.fillRect(px - 6, py + 6 + pas, 4, 7);
+  ctx.fillRect(px + 2, py + 6 - pas, 4, 7);
   ctx.fillStyle = '#6d4c41';
-  ctx.fillRect(px - 8, py - 6, 5, 12);
-  ctx.fillStyle = '#1e88e5';
+  ctx.fillRect(px - 9, py - 6, 5, 13);
+  ctx.fillStyle = '#3e2d24';
+  ctx.fillRect(px - 8, py - 4, 3, 9);
+  ctx.fillStyle = '#1e88a5';
   ctx.fillRect(px - 6, py - 6, 12, 13);
+  ctx.fillStyle = '#e87522';
+  ctx.fillRect(px - 6, py - 4, 3, 10);
+  ctx.fillRect(px + 3, py - 4, 3, 10);
   ctx.fillStyle = '#ffcc80';
   ctx.fillRect(px - 5, py - 16, 10, 9);
   ctx.fillStyle = '#5d4037';
   ctx.fillRect(px - 5, py - 17, 10, 4);
+  ctx.fillRect(px - 6, py - 14, 2, 5);
+  ctx.fillStyle = '#202a30';
+  ctx.fillRect(px + 6, py - 2 + pas, 3, 8);
+}
+
+function renderMinimap() {
+  if (!miniCtx) return;
+  const w = 140, h = 140, sx = w / MAP_W, sy = h / MAP_H;
+  miniCtx.clearRect(0, 0, w, h);
+  for (let y = 0; y < MAP_H; y += 2) {
+    for (let x = 0; x < MAP_W; x += 2) {
+      const t = tuiles[y][x];
+      miniCtx.fillStyle = t === 'eau' ? '#123b52' : t === 'sable' ? '#9b8961' : '#354c34';
+      miniCtx.fillRect(x * sx, y * sy, Math.ceil(sx * 2), Math.ceil(sy * 2));
+    }
+  }
+  for (const e of S.ents) {
+    if (estMachine(e.type)) {
+      miniCtx.fillStyle = e.type === 'generateur' ? '#f2c14e' : '#e87522';
+      miniCtx.fillRect(e.x * sx, e.y * sy, 2, 2);
+    } else if (e.type === 'chantier') {
+      miniCtx.fillStyle = '#f2c14e';
+      miniCtx.fillRect(e.x * sx - 1, e.y * sy - 1, 4, 4);
+    }
+  }
+  miniCtx.fillStyle = '#ff8a3d';
+  miniCtx.fillRect(S.joueur.x / TILE * sx - 1.5, S.joueur.y / TILE * sy - 1.5, 4, 4);
 }
 
 function render() {
@@ -912,22 +1209,40 @@ function render() {
     else if (estMachine(e.type)) dessinerMachine(e);
   }
   for (const p of particles) {
-    ctx.fillStyle = 'rgba(160,160,160,' + Math.max(0, p.life) * 0.6 + ')';
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, 3 + (1 - p.life) * 4, 0, Math.PI * 2);
-    ctx.fill();
+    const vie = Math.max(0, p.life);
+    if (p.kind === 'spark') {
+      ctx.strokeStyle = 'rgba(242,193,78,' + vie + ')';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x - p.vx * .05, p.y - p.vy * .05);
+      ctx.stroke();
+    } else if (p.kind === 'dust') {
+      ctx.fillStyle = 'rgba(155,137,97,' + vie * .6 + ')';
+      ctx.fillRect(p.x, p.y, 3, 3);
+    } else {
+      ctx.fillStyle = 'rgba(145,155,158,' + vie * .55 + ')';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3 + (1 - vie) * 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   dessinerJoueur();
   if (selectionBuild && souris.tileX >= 0) {
     const ok = positionValide(selectionBuild, souris.tileX, souris.tileY) && estAPortee(souris.tileX, souris.tileY);
-    ctx.globalAlpha = 0.5;
-    ctx.fillStyle = ok ? '#69f0ae' : '#ff5252';
-    ctx.fillRect(souris.tileX * TILE + 2, souris.tileY * TILE + 2, TILE - 4, TILE - 4);
+    const px = souris.tileX * TILE, py = souris.tileY * TILE;
+    ctx.globalAlpha = .35;
+    ctx.fillStyle = ok ? '#79e29a' : '#e05b4f';
+    ctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 4);
     ctx.globalAlpha = 1;
+    ctx.strokeStyle = ok ? '#b8f5c9' : '#ff8a7d';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(px + 2, py + 2, TILE - 4, TILE - 4);
     ctx.font = '20px serif';
     ctx.textAlign = 'center';
-    ctx.fillText(BUILD[selectionBuild].icon, souris.tileX * TILE + 16, souris.tileY * TILE + 23);
+    ctx.fillText(BUILD[selectionBuild].icon, px + 16, py + 23);
   }
+  renderMinimap();
 }
 
 function notif(msg) {
@@ -964,6 +1279,11 @@ function selectionnerBuild(type) {
   majCoutSelection();
 }
 
+function nombreConstructible(def) {
+  let nombre = Infinity;
+  for (const k in def.cout) nombre = Math.min(nombre, Math.floor((S.inv[k] || 0) / def.cout[k]));
+  return Number.isFinite(nombre) ? Math.max(0, nombre) : 0;
+}
 function reconstruireHotbar() {
   if (typeof document === 'undefined') return;
   const zone = document.getElementById('hotbar');
@@ -975,7 +1295,9 @@ function reconstruireHotbar() {
     const verrouille = def.tech && !S.techs[def.tech];
     div.className = 'slot' + (selectionBuild === type ? ' sel' : '') + (verrouille ? ' verrouille' : '');
     div.title = def.nom + (verrouille ? ' (recherche : ' + TECHS[def.tech].nom + ')' : '');
-    div.innerHTML = '<span class="touche">' + (i + 1) + '</span>' + def.icon + (verrouille ? '<span class="cadenas">🔒</span>' : '');
+    div.innerHTML = '<span class="touche">' + (i + 1) + '</span>' + def.icon +
+      '<span class="compteur">' + nombreConstructible(def) + '</span>' +
+      (verrouille ? '<span class="cadenas">🔒</span>' : '');
     div.onclick = () => selectionnerBuild(type);
     zone.appendChild(div);
   });
@@ -998,9 +1320,10 @@ function majInventaire() {
   const zone = document.getElementById('inventaire');
   const lignes = [];
   for (const k in ITEMS) {
-    if (S.inv[k] > 0) lignes.push('<div><span>' + ITEMS[k].icon + ' ' + ITEMS[k].nom + '</span><b>' + S.inv[k] + '</b></div>');
+    if (S.inv[k] > 0) lignes.push('<div class="inv-ligne"><span class="inv-nom">' + ITEMS[k].icon + ' ' + ITEMS[k].nom + '</span><b class="inv-compteur">' + S.inv[k] + '</b></div>');
   }
-  zone.innerHTML = lignes.length ? lignes.join('') : '<div>Inventaire vide — cliquez sur un arbre !</div>';
+  zone.innerHTML = lignes.length ? lignes.join('') : '<div class="inv-ligne"><span class="inv-nom">Inventaire vide — cliquez sur un arbre !</span></div>';
+  reconstruireHotbar();
 }
 
 function indiceSuivant() {
@@ -1246,16 +1569,26 @@ function majTechnos() {
   if (typeof document === 'undefined') return;
   const zone = document.getElementById('listeTechnos');
   zone.innerHTML = '';
-  for (const k in TECHS) {
+  const ordre = ['machinisme', 'electricite', 'logistique', 'moteur', 'voilier', 'solaire'];
+  for (const k of ordre) {
     const t = TECHS[k];
+    const disponible = !S.techs[k] && aLesCouts(t.cout);
+    const etat = S.techs[k] ? 'debloque' : disponible ? 'disponible' : 'verrouille';
+    const libelle = S.techs[k] ? 'DÉBLOQUÉE' : disponible ? 'DISPONIBLE' : 'VERROUILLÉE';
     const div = document.createElement('div');
-    div.className = 'techno';
-    const coutTxt = Object.keys(t.cout).map(i => ITEMS[i].icon + ' ' + t.cout[i]).join('  ');
-    div.innerHTML = '<b>' + t.nom + '</b> — ' + t.desc + '<div class="cout">Coût : ' + coutTxt + '</div>';
+    div.className = 'techno ' + etat;
+    div.title = t.nom + ' — ' + t.desc;
+    const coutHtml = Object.keys(t.cout).map(i =>
+      '<span class="cout-item' + ((S.inv[i] || 0) >= t.cout[i] ? '' : ' manquant') + '">' +
+      ITEMS[i].icon + ' ' + t.cout[i] + '</span>').join('');
+    div.innerHTML = '<div class="tech-titre">' + t.nom + '</div>' +
+      '<span class="tech-etat">' + libelle + '</span>' +
+      '<div class="tech-desc">' + t.desc + '</div>' +
+      '<div class="cout">' + coutHtml + '</div>';
     const b = document.createElement('button');
-    if (S.techs[k]) { b.textContent = 'Débloqué'; b.disabled = true; }
-    else if (aLesCouts(t.cout)) { b.textContent = 'Rechercher'; b.onclick = () => rechercher(k); }
-    else { b.textContent = 'Ressources insuffisantes'; b.disabled = true; }
+    if (S.techs[k]) { b.textContent = 'Débloquée'; b.disabled = true; }
+    else if (disponible) { b.textContent = 'Rechercher'; b.onclick = () => rechercher(k); }
+    else { b.textContent = 'Ressources manquantes'; b.disabled = true; }
     div.appendChild(b);
     zone.appendChild(div);
   }
@@ -1381,6 +1714,7 @@ function boucle(t) {
 function demarrer() {
   canvas = document.getElementById('canvas');
   ctx = canvas.getContext('2d');
+  miniCtx = document.getElementById('minimap').getContext('2d');
   redimensionner();
   window.addEventListener('resize', redimensionner);
   if (!chargerPartie()) nouvellePartie();
