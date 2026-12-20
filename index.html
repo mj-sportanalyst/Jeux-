@@ -391,6 +391,8 @@ function nouvellePartie() {
   selectionBuild = null;
   modeDemolition = false;
   ghostDir = 0;
+  dernierRecolte = -1;
+  dernierAlertePortee = -10;
   majBoutonDemolition();
   genererMonde(S.seed);
   sauverPartie();
@@ -613,7 +615,7 @@ function majJoueur(dt) {
   }
 }
 
-let dernierRecolte = 0;
+let dernierRecolte = -1;
 let dernierAlertePortee = -10;
 function alertePortee() {
   if (S.temps - dernierAlertePortee >= 1) {
@@ -1145,7 +1147,7 @@ function essayerPlacer(tx, ty) {
     notif(selectionBuild === 'foreuse' ? 'La foreuse doit être posée sur une ressource' : 'Emplacement invalide');
     return;
   }
-  if (!aLesCouts(def.cout)) { notif('Inventaire insuffisant'); return; }
+  if (!aLesCouts(def.cout)) { notif('Ressources insuffisantes pour construire'); return; }
   payerCout(def.cout);
   const ancien = entAt(tx, ty);
   if (selectionBuild === 'foreuse') {
@@ -1165,10 +1167,14 @@ function essayerPlacer(tx, ty) {
 function handleClick(tx, ty) {
   if (tx < 0 || ty < 0 || !inBounds(tx, ty)) return;
   if (modeDemolition) { demolir(tx, ty); return; }
-  if (selectionBuild) { essayerPlacer(tx, ty); return; }
   const e = entAt(tx, ty);
+  if (e && TYPES_RESSOURCE[e.type]) {
+    if (selectionBuild === 'foreuse' && aLesCouts(BUILD.foreuse.cout)) essayerPlacer(tx, ty);
+    else recolter(e);
+    return;
+  }
+  if (selectionBuild) { essayerPlacer(tx, ty); return; }
   if (!e) return;
-  if (TYPES_RESSOURCE[e.type]) { recolter(e); return; }
   if (!estAPortee(tx, ty)) { alertePortee(); return; }
   if (e.type === 'chantier') { livrerDepuisInventaire(e); return; }
   if (e.type === 'tapis' || e.type === 'bras') { e.dir = (e.dir + 1) % 4; return; }
