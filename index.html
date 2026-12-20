@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Île Déserte — Acte 1</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1b2a; font-family: 'Segoe UI', Arial, sans-serif; color: #eceff1; }
+  #canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .panel { background: rgba(13, 27, 42, 0.92); border: 1px solid #2c3e50; border-radius: 8px; padding: 8px 10px; }
+  .cache { display: none !important; }
+  #haut { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between; pointer-events: none; gap: 8px; }
+  #objective { max-width: 55%; pointer-events: auto; }
+  #acte { color: #ffd54f; font-weight: bold; margin-bottom: 4px; }
+  #objTexte { font-size: 14px; }
+  #objIndice { font-size: 12px; color: #9fb3c8; margin-top: 4px; font-style: italic; }
+  #stats { min-width: 190px; font-size: 12px; text-align: right; }
+  #prodTitre { color: #ffd54f; margin-top: 4px; }
+  #prodListe div { white-space: nowrap; }
+  #boutons { position: absolute; top: 118px; right: 8px; display: flex; flex-direction: column; gap: 4px; }
+  button { background: #1f4e79; color: #fff; border: 1px solid #2c3e50; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 13px; }
+  button:hover { background: #2c6ca3; }
+  button:disabled { background: #37474f; color: #78909c; cursor: default; }
+  #droite { position: absolute; right: 8px; top: 300px; width: 200px; max-height: 45%; overflow-y: auto; font-size: 12px; }
+  #invTitre { color: #ffd54f; font-weight: bold; margin-bottom: 4px; }
+  #inventaire div { display: flex; justify-content: space-between; gap: 6px; }
+  #bas { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); text-align: center; }
+  #coutSelection { font-size: 13px; min-height: 20px; color: #ffd54f; margin-bottom: 4px; text-shadow: 0 1px 2px #000; }
+  #hotbar { display: flex; gap: 4px; }
+  .slot { width: 54px; height: 54px; background: rgba(13,27,42,0.92); border: 2px solid #2c3e50; border-radius: 8px; cursor: pointer; position: relative; font-size: 24px; display: flex; align-items: center; justify-content: center; }
+  .slot.sel { border-color: #ffd54f; background: rgba(255, 213, 79, 0.15); }
+  .slot.verrouille { opacity: 0.45; }
+  .slot .touche { position: absolute; top: 1px; left: 4px; font-size: 10px; color: #9fb3c8; }
+  .slot .cadenas { position: absolute; bottom: 0px; right: 3px; font-size: 12px; }
+  #panneauRecherche, #panneauAide { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 420px; max-width: 92%; max-height: 80%; overflow-y: auto; z-index: 20; }
+  #panneauRecherche h3, #panneauAide h3 { color: #ffd54f; margin-bottom: 8px; }
+  .techno { border: 1px solid #2c3e50; border-radius: 6px; padding: 6px; margin-bottom: 6px; font-size: 13px; }
+  .techno .cout { color: #9fb3c8; font-size: 12px; }
+  .techno button { float: right; }
+  #panneauAide { line-height: 1.6; font-size: 13px; }
+  #panneauAide b { color: #ffd54f; }
+  #ecranVictoire { position: absolute; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 30; }
+  #ecranVictoire .panel { text-align: center; max-width: 480px; padding: 24px; }
+  #vicTitre { color: #ffd54f; margin-bottom: 12px; }
+  #vicStats { margin: 12px 0; line-height: 1.8; }
+  #vicTexte { color: #9fb3c8; margin-bottom: 16px; }
+  #notifs { position: absolute; bottom: 90px; left: 50%; transform: translateX(-50%); z-index: 40; pointer-events: none; }
+  .notif { background: rgba(13,27,42,0.95); border: 1px solid #ffd54f; border-radius: 6px; padding: 6px 14px; margin-top: 4px; font-size: 13px; text-align: center; }
+  #joystick { position: absolute; bottom: 90px; left: 20px; z-index: 15; }
+  #joyBase { width: 110px; height: 110px; border-radius: 50%; background: rgba(13,27,42,0.5); border: 2px solid #2c3e50; position: relative; }
+  #joyKnob { width: 46px; height: 46px; border-radius: 50%; background: rgba(255,213,79,0.6); position: absolute; left: 32px; top: 32px; }
+  #zoomIn, #zoomOut { position: absolute; right: 8px; font-size: 18px; width: 38px; height: 38px; padding: 0; }
+  #zoomIn { top: 250px; } #zoomOut { top: 294px; }
+  @media (max-width: 800px) {
+    #droite { display: none; }
+    #droite.visible { display: block; top: auto; bottom: 130px; max-height: 30%; }
+    #stats { min-width: 130px; font-size: 10px; }
+    #objective { max-width: 60%; }
+    #objTexte { font-size: 11px; }
+    .slot { width: 44px; height: 44px; font-size: 19px; }
+    #boutons { top: 150px; }
+    button { font-size: 11px; padding: 5px 7px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="haut">
+  <div id="objective" class="panel">
+    <div id="acte">Acte 1 — L'île</div>
+    <div id="objTexte"></div>
+    <div id="objIndice"></div>
+  </div>
+  <div id="stats" class="panel">
+    <div id="statsTemps"></div>
+    <div id="statsPower"></div>
+    <div id="prodTitre">Production / min</div>
+    <div id="prodListe"></div>
+  </div>
+</div>
+<div id="boutons">
+  <button id="btnRecherche">Recherche (T)</button>
+  <button id="btnAide">Aide (H)</button>
+  <button id="btnSave">Sauvegarder</button>
+  <button id="btnReset">Recommencer</button>
+</div>
+<div id="droite" class="panel">
+  <div id="invTitre">Inventaire (Tab)</div>
+  <div id="inventaire"></div>
+</div>
+<div id="bas">
+  <div id="coutSelection"></div>
+  <div id="hotbar"></div>
+</div>
+<div id="panneauRecherche" class="panel cache">
+  <h3>Arbre de recherche</h3>
+  <div id="listeTechnos"></div>
+  <button id="btnFermeRecherche">Fermer</button>
+</div>
+<div id="panneauAide" class="panel cache">
+  <h3>Aide de jeu</h3>
+  <b>ZQSD / flèches</b> : se déplacer · <b>Molette</b> : zoom<br>
+  <b>Clic sur un arbre / gisement</b> : récolte manuelle (à portée)<br>
+  <b>Touches 1 à 8</b> : choisir une machine, <b>clic</b> : poser, <b>R</b> : orienter<br>
+  <b>Clic sur un tapis / bras / machine</b> (main vide) : orienter ou changer de recette<br>
+  <b>E</b> près d'une machine : charger les ingrédients / récupérer la production<br>
+  <b>E</b> près du chantier naval : livrer les pièces du bateau<br>
+  <b>T</b> : recherche · <b>Tab</b> : inventaire · <b>Échap</b> : annuler<br>
+  La scierie et le four fonctionnent sans électricité. L'assembleur a besoin d'un générateur à charbon.
+  Une machine déverse sa production sur le tapis situé devant elle (même direction), ou via un bras mécanique.
+</div>
+<div id="ecranVictoire" class="cache">
+  <div class="panel">
+    <h1 id="vicTitre"></h1>
+    <div id="vicStats"></div>
+    <p id="vicTexte"></p>
+    <button id="vicContinuer">Continuer en mode libre</button>
+  </div>
+</div>
+<div id="notifs"></div>
+<div id="joystick" class="cache"><div id="joyBase"><div id="joyKnob"></div></div></div>
+<button id="zoomIn">+</button>
+<button id="zoomOut">−</button>
+<script>
+'use strict';
+const TILE = 32;
+const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const MAP_W = 72, MAP_H = 72;
+const SAVE_KEY = 'ile-deserte-save-v1';
+
+const ITEMS = {
+  buche:      { nom: 'Bûche',            icon: '🪵', couleur: '#8a5a2b' },
+  planche:    { nom: 'Planche',          icon: '📄', couleur: '#d9a05b' },
+  pierre:     { nom: 'Pierre',           icon: '🪨', couleur: '#9aa0a6' },
+  minerai:    { nom: 'Minerai de fer',   icon: '⛏️', couleur: '#c98a5a' },
+  charbon:    { nom: 'Charbon',          icon: '⬛', couleur: '#37393d' },
+  sable:      { nom: 'Sable',            icon: '🏖️', couleur: '#e6d8a8' },
+  plaque:     { nom: 'Plaque de fer',    icon: '🟫', couleur: '#b0bec5' },
+  verre:      { nom: 'Verre',            icon: '🟦', couleur: '#80deea' },
+  engrenage:  { nom: 'Engrenage',        icon: '⚙️', couleur: '#90a4ae' },
+  moteur:     { nom: 'Moteur',           icon: '🔩', couleur: '#ffb74d' },
+  voile:      { nom: 'Voile',            icon: '⛵', couleur: '#fff8e1' },
+  gouvernail: { nom: 'Gouvernail',       icon: '🛟', couleur: '#a1887f' }
+};
+
+const TYPES_RESSOURCE = {
+  arbre:   { item: 'buche',   amount: 250, nom: 'Arbre' },
+  rocher:  { item: 'pierre',  amount: 400, nom: 'Rocher' },
+  fer:     { item: 'minerai', amount: 600, nom: 'Gisement de fer' },
+  charbon: { item: 'charbon', amount: 500, nom: 'Gisement de charbon' },
+  dune:    { item: 'sable',   amount: 400, nom: 'Dune de sable' }
+};
+
+const RECIPES = {
+  planches:   { nom: 'Planches',       entrees: { buche: 1 },                        sorties: { planche: 2 },    temps: 2, machine: 'scierie' },
+  fer:        { nom: 'Plaque de fer',  entrees: { minerai: 1, charbon: 1 },          sorties: { plaque: 1 },     temps: 3, machine: 'four' },
+  verre:      { nom: 'Verre',          entrees: { sable: 1, charbon: 1 },            sorties: { verre: 1 },      temps: 3, machine: 'four' },
+  engrenage:  { nom: 'Engrenage',      entrees: { plaque: 2 },                       sorties: { engrenage: 1 },  temps: 2, machine: 'assembleur' },
+  moteur:     { nom: 'Moteur',         entrees: { plaque: 3, engrenage: 2, verre: 1 }, sorties: { moteur: 1 },   temps: 5, machine: 'assembleur', tech: 'moteur' },
+  voile:      { nom: 'Voile',          entrees: { planche: 4, verre: 2 },            sorties: { voile: 1 },      temps: 4, machine: 'assembleur', tech: 'voilier' },
+  gouvernail: { nom: 'Gouvernail',     entrees: { planche: 3, engrenage: 2 },        sorties: { gouvernail: 1 }, temps: 4, machine: 'assembleur', tech: 'voilier' }
+};
+
+const BUILD = {
+  foreuse:    { nom: 'Foreuse',         icon: '⛏️', cout: { planche: 10, pierre: 5 } },
+  scierie:    { nom: 'Scierie',         icon: '🪚', cout: { buche: 10, pierre: 5 } },
+  four:       { nom: 'Four',            icon: '🔥', cout: { pierre: 20, planche: 10 } },
+  assembleur: { nom: 'Assembleur',      icon: '🤖', cout: { plaque: 25, pierre: 15 }, power: 10, tech: 'machinisme' },
+  generateur: { nom: 'Générateur',      icon: '⚡', cout: { pierre: 15, plaque: 10 }, tech: 'electricite' },
+  tapis:      { nom: 'Tapis roulant',   icon: '➡️', cout: { planche: 1 } },
+  bras:       { nom: 'Bras mécanique',  icon: '🦾', cout: { plaque: 2, engrenage: 1 }, tech: 'logistique' },
+  panneau:    { nom: 'Panneau solaire', icon: '☀️', cout: { verre: 10, plaque: 15 }, tech: 'solaire' }
+};
+const MACHINES = ['foreuse', 'scierie', 'four', 'assembleur', 'generateur', 'panneau'];
+
+const TECHS = {
+  machinisme:  { nom: 'Machinisme',   cout: { planche: 20, pierre: 10 },                desc: "Débloque l'assembleur." },
+  logistique:  { nom: 'Logistique',   cout: { plaque: 10, engrenage: 5 },               desc: 'Débloque le bras mécanique.' },
+  electricite: { nom: 'Électricité',  cout: { plaque: 20, engrenage: 10 },              desc: 'Débloque le générateur à charbon.' },
+  moteur:      { nom: 'Motorisation', cout: { engrenage: 10, verre: 10 },               desc: 'Débloque la recette moteur.' },
+  voilier:     { nom: 'Voilerie',     cout: { planche: 20, verre: 10 },                 desc: 'Débloque voiles et gouvernails.' },
+  solaire:     { nom: 'Solaire',      cout: { verre: 20, plaque: 20, engrenage: 10 },   desc: 'Débloque le panneau solaire.' }
+};
+
+const BATEAU = [
+  { item: 'planche',    quant: 50, label: 'Coque en bois' },
+  { item: 'voile',      quant: 5,  label: 'Voiles' },
+  { item: 'gouvernail', quant: 2,  label: 'Gouvernails' },
+  { item: 'moteur',     quant: 3,  label: 'Moteurs' }
+];
+
+const ACTES = {
+  1: { nom: "Acte 1 — L'île", suite: "Le bateau est prêt ! L'Acte 2 — Le continent (cuivre, pétrole, uranium, silicium, raffinerie, centrale électrique, construction de la fusée) arrive dans une prochaine version. Continuez à optimiser votre île en mode libre." },
+  2: { nom: 'Acte 2 — Le continent', suite: "La fusée est prête ! L'Acte 3 — La planète vous attend." },
+  3: { nom: 'Acte 3 — La planète', suite: 'Félicitations, vous avez colonisé une nouvelle planète ! Mode libre.' }
+};
+
+function etatInitial() {
+  return {
+    seed: 1, act: 1, temps: 0,
+    joueur: { x: 0, y: 0, anim: 0 },
+    inv: {}, techs: {}, ents: [], grid: new Map(), chantierId: 0,
+    prod: [], stats: { recolte: 0, fabrique: 0, machines: 0, produits: 0 },
+    fini: false
+  };
+}
+let S = etatInitial();
+let nextId = 1;
+let tuiles = [];
+let particles = [];
+const camera = { x: 0, y: 0, zoom: 1 };
+let selectionBuild = null;
+let ghostDir = 0;
+const touches = {};
+const souris = { x: 0, y: 0, down: false, tileX: -1, tileY: -1 };
+const joyVec = { x: 0, y: 0 };
+
+function cle(x, y) { return x + ',' + y; }
+function inBounds(x, y) { return x >= 0 && y >= 0 && x < MAP_W && y < MAP_H; }
+function entAt(x, y) { return S.grid.get(cle(x, y)) || null; }
+function ajouterEntite(e) { S.ents.push(e); S.grid.set(cle(e.x, e.y), e); return e; }
+function retirerEntite(e) { S.grid.delete(cle(e.x, e.y)); const i = S.ents.indexOf(e); if (i >= 0) S.ents.splice(i, 1); }
+function estMachine(type) { return MACHINES.indexOf(type) >= 0; }
+function estProducteur(e) { return estMachine(e.type) && e.outBuf; }
+function dist(a, b, c, d) { return Math.hypot(a - c, b - d); }
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function hash2(x, y) {
+  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+  h = Math.imul(h ^ h >>> 13, 1274126177);
+  return ((h ^ h >>> 16) >>> 0) / 4294967295;
+}
+function ajouterBuf(buf, item, n, cap) {
+  const actuel = buf[item] || 0;
+  if (actuel + n > cap) return false;
+  buf[item] = actuel + n;
+  return true;
+}
+function hasInputs(buf, entrees) {
+  for (const k in entrees) if ((buf[k] || 0) < entrees[k]) return false;
+  return true;
+}
+function placeSortie(out, sorties) {
+  for (const k in sorties) if ((out[k] || 0) + sorties[k] > 20) return false;
+  return true;
+}
+function compterBuf(buf) { let n = 0; for (const k in buf) n += buf[k]; return n; }
+function prodEvent(item, n) {
+  S.prod.push({ t: S.temps, item: item, n: n });
+  S.stats.produits += n;
+}
+
+function genererTuiles(seed) {
+  const rnd = mulberry32(seed);
+  tuiles = [];
+  const cx = MAP_W / 2, cy = MAP_H / 2;
+  for (let y = 0; y < MAP_H; y++) {
+    tuiles[y] = [];
+    for (let x = 0; x < MAP_W; x++) {
+      const dx = (x - cx) / cx, dy = (y - cy) / cy;
+      const ang = Math.atan2(dy, dx);
+      let d = Math.sqrt(dx * dx + dy * dy);
+      d += 0.10 * Math.sin(ang * 5 + seed % 7) + 0.06 * Math.sin(ang * 9 + seed % 13);
+      d += (rnd() - 0.5) * 0.05;
+      tuiles[y][x] = d < 0.60 ? 'herbe' : d < 0.70 ? 'sable' : 'eau';
+    }
+  }
+}
+
+function creerRessource(type, x, y, rnd) {
+  return { id: nextId++, type: type, x: x, y: y, amount: Math.floor(TYPES_RESSOURCE[type].amount * (0.7 + rnd() * 0.6)) };
+}
+
+function creerEntite(type, x, y, dir) {
+  dir = dir || 0;
+  const e = { id: nextId++, type: type, x: x, y: y, dir: dir };
+  if (type === 'tapis') e.items = [];
+  if (type === 'bras') { e.etat = 'idle'; e.t = 0; e.portage = null; }
+  if (estMachine(type)) {
+    e.inBuf = {}; e.outBuf = {}; e.progress = 0; e.active = false;
+    if (type === 'scierie') e.recette = 'planches';
+    if (type === 'four') e.recette = 'fer';
+    if (type === 'assembleur') e.recette = 'engrenage';
+    if (type === 'generateur') e.burn = 0;
+  }
+  if (type === 'chantier') e.livre = {};
+  return e;
+}
+
+function genererMonde(seed) {
+  genererTuiles(seed);
+  const rnd = mulberry32(seed + 99);
+  S.ents = []; S.grid = new Map(); nextId = 1;
+  const cx = Math.floor(MAP_W / 2), cy = Math.floor(MAP_H / 2);
+  for (let y = 1; y < MAP_H - 1; y++) {
+    for (let x = 1; x < MAP_W - 1; x++) {
+      const t = tuiles[y][x];
+      let type = null;
+      if (t === 'herbe') {
+        const r = rnd();
+        if (r < 0.07) type = 'arbre';
+        else if (r < 0.085) type = 'rocher';
+        else if (r < 0.097) type = 'fer';
+        else if (r < 0.107) type = 'charbon';
+      } else if (t === 'sable' && rnd() < 0.05) type = 'dune';
+      if (type) ajouterEntite(creerRessource(type, x, y, rnd));
+    }
+  }
+  const garantis = [
+    ['arbre', 3, 0], ['arbre', -3, 1], ['arbre', 0, 3], ['arbre', 2, 2], ['arbre', -2, -3],
+    ['rocher', -2, 2], ['rocher', 3, -1], ['rocher', -4, 1],
+    ['fer', -4, -2], ['fer', 4, 2], ['charbon', -3, 3], ['charbon', 4, -3], ['dune', 0, -5]
+  ];
+  for (const g of garantis) {
+    const x = cx + g[1], y = cy + g[2];
+    if (inBounds(x, y) && tuiles[y][x] !== 'eau' && !entAt(x, y)) ajouterEntite(creerRessource(g[0], x, y, rnd));
+  }
+  let bx = -1, by = -1;
+  for (let x = MAP_W - 3; x > cx; x--) {
+    for (let y = cy - 8; y < cy + 8; y++) {
+      if (inBounds(x + 1, y) && tuiles[y][x] === 'sable' && tuiles[y][x + 1] === 'eau' && !entAt(x, y)) { bx = x; by = y; break; }
+    }
+    if (bx > 0) break;
+  }
+  if (bx < 0) { bx = cx + 8; by = cy; }
+  const chantier = ajouterEntite(creerEntite('chantier', bx, by, 0));
+  S.chantierId = chantier.id;
+  S.joueur.x = (cx + 0.5) * TILE;
+  S.joueur.y = (cy + 0.5) * TILE;
+  camera.x = S.joueur.x; camera.y = S.joueur.y;
+}
+
+function sauverPartie() {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      v: 1, seed: S.seed, act: S.act, temps: S.temps, joueur: S.joueur, inv: S.inv,
+      techs: S.techs, ents: S.ents, prod: S.prod, stats: S.stats, fini: S.fini
+    }));
+  } catch (err) { }
+}
+
+function chargerPartie() {
+  if (typeof localStorage === 'undefined') return false;
+  try {
+    const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (!d || d.v !== 1 || !d.ents) return false;
+    S = etatInitial();
+    S.seed = d.seed; S.act = d.act || 1; S.temps = d.temps || 0;
+    S.joueur = d.joueur; S.inv = d.inv || {}; S.techs = d.techs || {};
+    S.ents = d.ents; S.prod = d.prod || []; S.stats = d.stats || S.stats; S.fini = !!d.fini;
+    genererTuiles(S.seed);
+    S.grid = new Map();
+    nextId = 1;
+    for (const e of S.ents) {
+      S.grid.set(cle(e.x, e.y), e);
+      if (e.id >= nextId) nextId = e.id + 1;
+      if (e.type === 'chantier') S.chantierId = e.id;
+    }
+    camera.x = S.joueur.x; camera.y = S.joueur.y;
+    return true;
+  } catch (err) { return false; }
+}
+
+function nouvellePartie() {
+  S = etatInitial();
+  S.seed = (Date.now() % 100000) + 1;
+  particles = [];
+  genererMonde(S.seed);
+  sauverPartie();
+}
+
+function calculElectricite() {
+  let prod = 0, conso = 0;
+  for (const e of S.ents) {
+    if (e.type === 'generateur' && e.burn > 0) prod += 10;
+    else if (e.type === 'panneau') prod += 5;
+    else if (e.type === 'assembleur') conso += 10;
+  }
+  S.power = { prod: prod, conso: conso, ratio: conso === 0 ? 1 : Math.min(1, prod / conso) };
+}
+
+function insererSurTapis(b, item, pos) {
+  if (b.items.length >= 4) return false;
+  let minPos = 1;
+  for (const it of b.items) minPos = Math.min(minPos, it.pos);
+  if (b.items.length > 0 && minPos < 0.25) return false;
+  b.items.push({ item: item, pos: pos });
+  return true;
+}
+
+function insererMachine(m, item) {
+  if (m.type === 'generateur') {
+    if (item === 'charbon') return ajouterBuf(m.inBuf, 'charbon', 1, 20);
+    return false;
+  }
+  if (!estMachine(m.type) || m.type === 'foreuse' || m.type === 'panneau') return false;
+  const r = RECIPES[m.recette];
+  if (!r || !r.entrees[item]) return false;
+  return ajouterBuf(m.inBuf, item, 1, 20);
+}
+
+function livrerChantier(e, item) {
+  const part = BATEAU.find(p => p.item === item);
+  if (!part) return false;
+  const deja = e.livre[item] || 0;
+  if (deja >= part.quant) return false;
+  e.livre[item] = deja + 1;
+  verifierBateau();
+  return true;
+}
+
+function verifierBateau() {
+  const c = S.ents.find(e => e.type === 'chantier');
+  if (!c || S.fini) return;
+  const complet = BATEAU.every(p => (c.livre[p.item] || 0) >= p.quant);
+  if (complet) {
+    S.fini = true;
+    terminerActe(1);
+    sauverPartie();
+  }
+}
+
+function terminerActe(n) {
+  if (typeof document === 'undefined') return;
+  const acte = ACTES[n];
+  document.getElementById('vicTitre').textContent = acte.nom + ' terminé !';
+  const t = Math.floor(S.temps);
+  document.getElementById('vicStats').innerHTML =
+    'Temps de jeu : ' + Math.floor(t / 60) + ' min ' + (t % 60) + ' s<br>' +
+    'Objets produits : ' + S.stats.produits + '<br>' +
+    'Machines construites : ' + S.stats.machines;
+  document.getElementById('vicTexte').textContent = acte.suite;
+  document.getElementById('ecranVictoire').classList.remove('cache');
+}
+
+function deposer(bras, dst, item) {
+  if (dst.type === 'tapis') return insererSurTapis(dst, item, 0);
+  if (dst.type === 'chantier') return livrerChantier(dst, item);
+  if (estMachine(dst.type)) return insererMachine(dst, item);
+  return false;
+}
+
+function deverser(e) {
+  const dx = DIRS[e.dir][0], dy = DIRS[e.dir][1];
+  const b = entAt(e.x + dx, e.y + dy);
+  if (b && b.type === 'tapis' && b.dir === e.dir) {
+    for (const item in e.outBuf) {
+      while (e.outBuf[item] > 0) {
+        if (!insererSurTapis(b, item, 0)) break;
+        e.outBuf[item]--;
+      }
+    }
+  }
+}
+
+function majTapis(b, dt) {
+  const vitesse = 2;
+  b.items.sort((a, c) => c.pos - a.pos);
+  for (let i = 0; i < b.items.length; i++) {
+    const it = b.items[i];
+    const limite = i === 0 ? 1 : b.items[i - 1].pos - 0.25;
+    it.pos = Math.min(it.pos + vitesse * dt, Math.max(limite, it.pos));
+  }
+  const front = b.items[0];
+  if (front && front.pos >= 1) {
+    const n = entAt(b.x + DIRS[b.dir][0], b.y + DIRS[b.dir][1]);
+    if (n && deposer(null, n, front.item)) b.items.shift();
+    else front.pos = 1;
+  }
+}
+
+function majBras(b, dt) {
+  b.t += dt;
+  if (b.etat === 'idle') {
+    if (b.t < 0.4) return;
+    const src = entAt(b.x - DIRS[b.dir][0], b.y - DIRS[b.dir][1]);
+    let item = null;
+    if (src) {
+      if (src.type === 'tapis') {
+        let best = -1;
+        for (let i = 0; i < src.items.length; i++) {
+          if (src.items[i].pos > 0.6 && (best < 0 || src.items[i].pos > src.items[best].pos)) best = i;
+        }
+        if (best >= 0) { item = src.items[best].item; src.items.splice(best, 1); }
+      } else if (estProducteur(src)) {
+        for (const k in src.outBuf) {
+          if (src.outBuf[k] > 0) { item = k; src.outBuf[k]--; break; }
+        }
+      }
+    }
+    if (item) { b.portage = item; b.etat = 'prise'; b.t = 0; }
+    return;
+  }
+  if (b.t < 0.4) return;
+  const dst = entAt(b.x + DIRS[b.dir][0], b.y + DIRS[b.dir][1]);
+  if (dst && deposer(b, dst, b.portage)) { b.portage = null; b.etat = 'idle'; b.t = 0; }
+}
+
+function majMachine(e, dt) {
+  if (e.type === 'foreuse') {
+    e.active = false;
+    if (!e.ressource || e.ressource.amount <= 0) return;
+    e.progress += dt;
+    if (e.progress >= 1.2) {
+      e.progress = 0;
+      const item = TYPES_RESSOURCE[e.ressource.type].item;
+      if (ajouterBuf(e.outBuf, item, 1, 20)) {
+        e.ressource.amount--;
+        e.active = true;
+        prodEvent(item, 1);
+      }
+    }
+    deverser(e);
+    return;
+  }
+  if (e.type === 'generateur') {
+    if (e.burn > 0) { e.burn -= dt; e.active = true; }
+    else {
+      e.active = false;
+      if ((e.inBuf.charbon || 0) > 0) { e.inBuf.charbon--; e.burn = 10; e.active = true; }
+    }
+    return;
+  }
+  if (e.type === 'panneau') { e.active = true; return; }
+  e.active = false;
+  deverser(e);
+  const r = RECIPES[e.recette];
+  if (!r) return;
+  if (r.tech && !S.techs[r.tech]) return;
+  const besoin = BUILD[e.type].power || 0;
+  let vitesse = 1;
+  if (besoin > 0) {
+    if (!S.power || S.power.ratio <= 0) return;
+    vitesse = S.power.ratio;
+  }
+  if (e.progress <= 0) {
+    if (!hasInputs(e.inBuf, r.entrees) || !placeSortie(e.outBuf, r.sorties)) return;
+    for (const k in r.entrees) e.inBuf[k] -= r.entrees[k];
+    e.progress = 0.0001;
+  }
+  e.progress += dt * vitesse;
+  e.active = true;
+  if (e.progress >= r.temps) {
+    e.progress = 0;
+    for (const k in r.sorties) {
+      ajouterBuf(e.outBuf, k, r.sorties[k], 20);
+      prodEvent(k, r.sorties[k]);
+    }
+    S.stats.fabrique++;
+  }
+}
+
+function majParticules(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 0.6;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+  if (particles.length > 200) particles.splice(0, particles.length - 200);
+}
+
+function majJoueur(dt) {
+  let dx = 0, dy = 0;
+  if (touches['z'] || touches['arrowup']) dy -= 1;
+  if (touches['s'] || touches['arrowdown']) dy += 1;
+  if (touches['q'] || touches['arrowleft'] || touches['a']) dx -= 1;
+  if (touches['d'] || touches['arrowright']) dx += 1;
+  dx += joyVec.x; dy += joyVec.y;
+  const len = Math.hypot(dx, dy);
+  const j = S.joueur;
+  if (len > 0.05) {
+    dx /= Math.max(1, len); dy /= Math.max(1, len);
+    const vitesse = 170 * dt;
+    j.anim += dt * 8;
+    const nx = j.x + dx * vitesse, ny = j.y + dy * vitesse;
+    const tuileX = tuiles[Math.floor(j.y / TILE)];
+    if (tuileX && tuileX[Math.floor(nx / TILE)] && tuileX[Math.floor(nx / TILE)] !== 'eau') j.x = nx;
+    const tuileY = tuiles[Math.floor(ny / TILE)];
+    if (tuileY && tuileY[Math.floor(j.x / TILE)] && tuileY[Math.floor(j.x / TILE)] !== 'eau') j.y = ny;
+  }
+  camera.x += (j.x - camera.x) * Math.min(1, dt * 6);
+  camera.y += (j.y - camera.y) * Math.min(1, dt * 6);
+  if (souris.down && typeof document !== 'undefined') {
+    const e = entAt(souris.tileX, souris.tileY);
+    if (e && TYPES_RESSOURCE[e.type]) recolter(e);
+  }
+}
+
+let dernierRecolte = 0;
+function recolter(e) {
+  if (S.temps - dernierRecolte < 0.3) return;
+  const j = S.joueur;
+  if (dist(j.x / TILE, j.y / TILE, e.x + 0.5, e.y + 0.5) > 4) { notif('Trop loin — approche du personnage'); return; }
+  if (e.amount <= 0) { retirerEntite(e); return; }
+  dernierRecolte = S.temps;
+  const item = TYPES_RESSOURCE[e.type].item;
+  S.inv[item] = (S.inv[item] || 0) + 1;
+  e.amount--;
+  S.stats.recolte++;
+  prodEvent(item, 1);
+  if (e.amount <= 0) retirerEntite(e);
+  majInventaire();
+}
+
+function maj(dt) {
+  S.temps += dt;
+  majJoueur(dt);
+  calculElectricite();
+  for (const e of S.ents) {
+    if (e.type === 'tapis') majTapis(e, dt);
+    else if (e.type === 'bras') majBras(e, dt);
+    else if (estMachine(e.type)) majMachine(e, dt);
+  }
+  majParticules(dt);
+  while (S.prod.length && S.prod[0].t < S.temps - 60) S.prod.shift();
+}
+
+let canvas = null, ctx = null;
+let tempsRendu = 0;
+
+function redimensionner() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+
+function positionValide(type, x, y) {
+  if (!inBounds(x, y)) return false;
+  const t = tuiles[y][x];
+  if (!t || t === 'eau') return false;
+  const e = entAt(x, y);
+  if (type === 'foreuse') return !!e && !!TYPES_RESSOURCE[e.type];
+  return !e;
+}
+
+function dessinerTuile(x, y) {
+  const t = tuiles[y][x];
+  const px = x * TILE, py = y * TILE;
+  const h = hash2(x, y);
+  if (t === 'eau') {
+    ctx.fillStyle = h > 0.5 ? '#1565c0' : '#1976d2';
+    ctx.fillRect(px, py, TILE, TILE);
+    const vague = Math.sin(tempsRendu * 2 + x * 0.7 + y * 0.4) * 4;
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.beginPath();
+    ctx.moveTo(px + 4, py + 10 + vague);
+    ctx.lineTo(px + 14, py + 10 + vague);
+    ctx.moveTo(px + 18, py + 24 - vague);
+    ctx.lineTo(px + 28, py + 24 - vague);
+    ctx.stroke();
+  } else if (t === 'sable') {
+    ctx.fillStyle = h > 0.5 ? '#e6d8a8' : '#ddcb96';
+    ctx.fillRect(px, py, TILE, TILE);
+  } else {
+    ctx.fillStyle = h > 0.66 ? '#4caf50' : h > 0.33 ? '#43a047' : '#388e3c';
+    ctx.fillRect(px, py, TILE, TILE);
+  }
+}
+
+function dessinerRessource(e) {
+  const px = e.x * TILE, py = e.y * TILE;
+  if (e.type === 'arbre') {
+    ctx.fillStyle = '#6d4c41';
+    ctx.fillRect(px + 13, py + 18, 6, 12);
+    ctx.fillStyle = '#2e7d32';
+    ctx.fillRect(px + 5, py + 2, 22, 18);
+    ctx.fillStyle = '#43a047';
+    ctx.fillRect(px + 8, py + 4, 12, 10);
+  } else if (e.type === 'rocher') {
+    ctx.fillStyle = '#78909c';
+    ctx.fillRect(px + 6, py + 10, 20, 16);
+    ctx.fillStyle = '#90a4ae';
+    ctx.fillRect(px + 9, py + 6, 12, 10);
+  } else if (e.type === 'fer' || e.type === 'charbon') {
+    ctx.fillStyle = e.type === 'fer' ? '#8d6e63' : '#37474f';
+    ctx.fillRect(px + 5, py + 8, 22, 18);
+    ctx.fillStyle = e.type === 'fer' ? '#ff8a65' : '#212121';
+    ctx.fillRect(px + 9, py + 12, 5, 5);
+    ctx.fillRect(px + 18, py + 16, 5, 5);
+    ctx.fillRect(px + 13, py + 20, 4, 4);
+  } else if (e.type === 'dune') {
+    ctx.fillStyle = '#d7c58a';
+    ctx.fillRect(px + 4, py + 14, 24, 12);
+    ctx.fillStyle = '#e6d8a8';
+    ctx.fillRect(px + 9, py + 8, 14, 10);
+  }
+}
+
+function barreProgress(e, ratio, couleur) {
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.fillRect(e.x * TILE + 4, e.y * TILE - 6, 24, 4);
+  ctx.fillStyle = couleur;
+  ctx.fillRect(e.x * TILE + 4, e.y * TILE - 6, 24 * Math.min(1, ratio), 4);
+}
+
+function dessinerMachine(e) {
+  const px = e.x * TILE, py = e.y * TILE;
+  ctx.fillStyle = '#37474f';
+  ctx.fillRect(px + 1, py + 1, 30, 30);
+  ctx.fillStyle = '#546e7a';
+  ctx.fillRect(px + 3, py + 3, 26, 26);
+  if (e.type === 'foreuse') {
+    ctx.fillStyle = '#8d6e63';
+    ctx.fillRect(px + 8, py + 6, 4, 20);
+    ctx.fillRect(px + 20, py + 6, 4, 20);
+    ctx.fillRect(px + 8, py + 6, 16, 4);
+    ctx.fillStyle = e.active ? '#ffd54f' : '#78909c';
+    ctx.fillRect(px + 13, py + 12, 6, 6);
+  } else if (e.type === 'scierie') {
+    ctx.fillStyle = '#8a5a2b';
+    ctx.fillRect(px + 5, py + 20, 22, 6);
+    const a = e.active ? tempsRendu * 10 : 0;
+    ctx.strokeStyle = '#cfd8dc';
+    ctx.beginPath();
+    ctx.moveTo(px + 16 + Math.cos(a) * 8, py + 13 + Math.sin(a) * 8);
+    ctx.lineTo(px + 16 - Math.cos(a) * 8, py + 13 - Math.sin(a) * 8);
+    ctx.stroke();
+  } else if (e.type === 'four') {
+    ctx.fillStyle = e.active ? '#ff5722' : '#4e342e';
+    ctx.fillRect(px + 9, py + 12, 14, 12);
+    ctx.fillStyle = '#212121';
+    ctx.fillRect(px + 6, py + 4, 20, 5);
+    if (e.active) barreProgress(e, e.progress / RECIPES[e.recette].temps, '#ff8a65');
+  } else if (e.type === 'assembleur') {
+    ctx.fillStyle = '#1e88e5';
+    ctx.fillRect(px + 6, py + 6, 20, 20);
+    ctx.fillStyle = e.active ? '#ffd54f' : '#37474f';
+    ctx.fillRect(px + 13, py + 13, 6, 6);
+    if (e.active) barreProgress(e, e.progress / RECIPES[e.recette].temps, '#ffd54f');
+    if (S.power && S.power.ratio < 1) {
+      ctx.fillStyle = '#ef5350';
+      ctx.fillRect(px + 24, py + 4, 5, 5);
+    }
+  } else if (e.type === 'generateur') {
+    ctx.fillStyle = '#f9a825';
+    ctx.fillRect(px + 5, py + 18, 22, 8);
+    const piston = e.active ? Math.sin(tempsRendu * 12) * 4 : 0;
+    ctx.fillStyle = '#eceff1';
+    ctx.fillRect(px + 14 + piston, py + 6, 5, 12);
+  } else if (e.type === 'panneau') {
+    ctx.fillStyle = '#0d47a1';
+    ctx.fillRect(px + 4, py + 4, 24, 24);
+    ctx.strokeStyle = '#64b5f6';
+    ctx.beginPath();
+    ctx.moveTo(px + 12, py + 4); ctx.lineTo(px + 12, py + 28);
+    ctx.moveTo(px + 20, py + 4); ctx.lineTo(px + 20, py + 28);
+    ctx.moveTo(px + 4, py + 16); ctx.lineTo(px + 28, py + 16);
+    ctx.stroke();
+  }
+  if (e.type === 'four' && e.active && Math.random() < 0.15) {
+    particles.push({ x: px + 16, y: py + 4, vx: (Math.random() - 0.5) * 8, vy: -18, life: 1 });
+  }
+}
+
+function dessinerTapis(b) {
+  const px = b.x * TILE, py = b.y * TILE;
+  ctx.fillStyle = '#263238';
+  ctx.fillRect(px, py, TILE, TILE);
+  const dx = DIRS[b.dir][0], dy = DIRS[b.dir][1];
+  ctx.strokeStyle = '#78909c';
+  ctx.lineWidth = 2;
+  for (let k = 0; k < 4; k++) {
+    const p = ((tempsRendu * 2 + k * 0.25) % 1);
+    const cx = px + 16 + dx * (p * TILE - 16);
+    const cy = py + 16 + dy * (p * TILE - 16);
+    ctx.beginPath();
+    ctx.moveTo(cx - dy * 10, cy + dx * 10);
+    ctx.lineTo(cx + dy * 10, cy - dx * 10);
+    ctx.stroke();
+  }
+  ctx.lineWidth = 1;
+  for (const it of b.items) {
+    ctx.fillStyle = ITEMS[it.item].couleur;
+    const ix = px + 16 + dx * (it.pos * TILE - 16);
+    const iy = py + 16 + dy * (it.pos * TILE - 16);
+    ctx.fillRect(ix - 5, iy - 5, 10, 10);
+  }
+}
+
+function dessinerBras(b) {
+  const px = b.x * TILE + 16, py = b.y * TILE + 16;
+  ctx.fillStyle = '#37474f';
+  ctx.beginPath();
+  ctx.arc(px, py, 9, 0, Math.PI * 2);
+  ctx.fill();
+  const angleBase = Math.atan2(DIRS[b.dir][1], DIRS[b.dir][0]);
+  const angle = b.etat === 'prise' ? angleBase : angleBase + Math.PI;
+  const balancement = b.etat === 'idle' && b.portage ? 0 : Math.sin(b.t * 8) * 0.15;
+  const ex = px + Math.cos(angle + balancement) * 13;
+  const ey = py + Math.sin(angle + balancement) * 13;
+  ctx.strokeStyle = '#ffb74d';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(px, py);
+  ctx.lineTo(ex, ey);
+  ctx.stroke();
+  ctx.lineWidth = 1;
+  if (b.portage) {
+    ctx.fillStyle = ITEMS[b.portage].couleur;
+    ctx.fillRect(ex - 5, ey - 5, 10, 10);
+  }
+}
+
+function dessinerChantier(e) {
+  const px = e.x * TILE, py = e.y * TILE;
+  ctx.fillStyle = '#6d4c41';
+  ctx.fillRect(px + 2, py + 18, 28, 10);
+  ctx.fillStyle = '#8a5a2b';
+  ctx.fillRect(px + 4, py + 14, 24, 6);
+  const voiles = e.livre.voile || 0;
+  const moteurs = e.livre.moteur || 0;
+  const gouvernail = e.livre.gouvernail || 0;
+  if (voiles > 0) {
+    ctx.fillStyle = '#5d4037';
+    ctx.fillRect(px + 15, py - 14, 3, 30);
+    ctx.fillStyle = '#fff8e1';
+    ctx.fillRect(px + 18, py - 12, 12 * Math.min(1, voiles / 5), 14);
+  }
+  if (moteurs > 0) {
+    ctx.fillStyle = '#90a4ae';
+    ctx.fillRect(px + 4, py + 28, 6, 4 + moteurs * 2);
+    ctx.fillRect(px + 22, py + 28, 6, 4 + moteurs * 2);
+  }
+  if (gouvernail > 0) {
+    ctx.fillStyle = '#a1887f';
+    ctx.fillRect(px + 27, py + 12, 4, 14);
+  }
+  let total = 0, fait = 0;
+  for (const p of BATEAU) { total += p.quant; fait += Math.min(p.quant, e.livre[p.item] || 0); }
+  barreProgress(e, fait / total, '#ffd54f');
+}
+
+function dessinerJoueur() {
+  const j = S.joueur;
+  const bob = Math.sin(j.anim) * 1.5;
+  const px = j.x, py = j.y + bob;
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(j.x, j.y + 12, 8, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#37474f';
+  ctx.fillRect(px - 6, py + 6, 4, 6);
+  ctx.fillRect(px + 2, py + 6, 4, 6);
+  ctx.fillStyle = '#6d4c41';
+  ctx.fillRect(px - 8, py - 6, 5, 12);
+  ctx.fillStyle = '#1e88e5';
+  ctx.fillRect(px - 6, py - 6, 12, 13);
+  ctx.fillStyle = '#ffcc80';
+  ctx.fillRect(px - 5, py - 16, 10, 9);
+  ctx.fillStyle = '#5d4037';
+  ctx.fillRect(px - 5, py - 17, 10, 4);
+}
+
+function render() {
+  if (!ctx) return;
+  tempsRendu += 0.016;
+  const z = camera.zoom;
+  ctx.setTransform(z, 0, 0, z, canvas.width / 2 - camera.x * z, canvas.height / 2 - camera.y * z);
+  const demiW = canvas.width / 2 / z, demiH = canvas.height / 2 / z;
+  const x0 = Math.max(0, Math.floor((camera.x - demiW) / TILE) - 1);
+  const x1 = Math.min(MAP_W - 1, Math.ceil((camera.x + demiW) / TILE) + 1);
+  const y0 = Math.max(0, Math.floor((camera.y - demiH) / TILE) - 1);
+  const y1 = Math.min(MAP_H - 1, Math.ceil((camera.y + demiH) / TILE) + 1);
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++)
+      dessinerTuile(x, y);
+  for (const e of S.ents) {
+    if (e.x < x0 - 1 || e.x > x1 + 1 || e.y < y0 - 1 || e.y > y1 + 1) continue;
+    if (TYPES_RESSOURCE[e.type]) dessinerRessource(e);
+    else if (e.type === 'tapis') dessinerTapis(e);
+    else if (e.type === 'bras') dessinerBras(e);
+    else if (e.type === 'chantier') dessinerChantier(e);
+    else if (estMachine(e.type)) dessinerMachine(e);
+  }
+  for (const p of particles) {
+    ctx.fillStyle = 'rgba(160,160,160,' + Math.max(0, p.life) * 0.6 + ')';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 3 + (1 - p.life) * 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  dessinerJoueur();
+  if (selectionBuild && souris.tileX >= 0) {
+    const ok = positionValide(selectionBuild, souris.tileX, souris.tileY);
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = ok ? '#69f0ae' : '#ff5252';
+    ctx.fillRect(souris.tileX * TILE + 2, souris.tileY * TILE + 2, TILE - 4, TILE - 4);
+    ctx.globalAlpha = 1;
+    ctx.font = '20px serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(BUILD[selectionBuild].icon, souris.tileX * TILE + 16, souris.tileY * TILE + 23);
+  }
+}
+
+function notif(msg) {
+  if (typeof document === 'undefined') return;
+  const div = document.createElement('div');
+  div.className = 'notif';
+  div.textContent = msg;
+  const zone = document.getElementById('notifs');
+  zone.appendChild(div);
+  setTimeout(() => div.remove(), 3000);
+}
+
+function aLesCouts(cout) {
+  for (const k in cout) if ((S.inv[k] || 0) < cout[k]) return false;
+  return true;
+}
+function payerCout(cout) { for (const k in cout) S.inv[k] -= cout[k]; }
+
+function selectionnerBuild(type) {
+  const def = BUILD[type];
+  if (def.tech && !S.techs[def.tech]) { notif('Technologie requise : ' + TECHS[def.tech].nom); return; }
+  selectionBuild = selectionBuild === type ? null : type;
+  reconstruireHotbar();
+  majCoutSelection();
+}
+
+function reconstruireHotbar() {
+  if (typeof document === 'undefined') return;
+  const zone = document.getElementById('hotbar');
+  zone.innerHTML = '';
+  const cles = Object.keys(BUILD);
+  cles.forEach((type, i) => {
+    const def = BUILD[type];
+    const div = document.createElement('div');
+    const verrouille = def.tech && !S.techs[def.tech];
+    div.className = 'slot' + (selectionBuild === type ? ' sel' : '') + (verrouille ? ' verrouille' : '');
+    div.title = def.nom + (verrouille ? ' (recherche : ' + TECHS[def.tech].nom + ')' : '');
+    div.innerHTML = '<span class="touche">' + (i + 1) + '</span>' + def.icon + (verrouille ? '<span class="cadenas">🔒</span>' : '');
+    div.onclick = () => selectionnerBuild(type);
+    zone.appendChild(div);
+  });
+}
+
+function majCoutSelection() {
+  if (typeof document === 'undefined') return;
+  const zone = document.getElementById('coutSelection');
+  if (!selectionBuild) { zone.textContent = ''; return; }
+  const cout = BUILD[selectionBuild].cout;
+  zone.innerHTML = BUILD[selectionBuild].icon + ' ' + BUILD[selectionBuild].nom + ' — Coût : ' +
+    Object.keys(cout).map(k =>
+      '<span style="color:' + ((S.inv[k] || 0) >= cout[k] ? '#a5d6a7' : '#ef9a9a') + '">' +
+      ITEMS[k].icon + ' ' + cout[k] + '</span>').join('  ') +
+    '  ·  R pour orienter · Échap pour annuler';
+}
+
+function majInventaire() {
+  if (typeof document === 'undefined') return;
+  const zone = document.getElementById('inventaire');
+  const lignes = [];
+  for (const k in ITEMS) {
+    if (S.inv[k] > 0) lignes.push('<div><span>' + ITEMS[k].icon + ' ' + ITEMS[k].nom + '</span><b>' + S.inv[k] + '</b></div>');
+  }
+  zone.innerHTML = lignes.length ? lignes.join('') : '<div>Inventaire vide — cliquez sur un arbre !</div>';
+}
+
+function indiceSuivant() {
+  const compte = t => S.ents.filter(e => e.type === t).length;
+  if (compte('foreuse') === 0 && (S.inv.buche || 0) < 10) return 'Cliquez sur des arbres pour récolter des bûches, puis posez une foreuse (1) sur un arbre.';
+  if (compte('scierie') === 0) return 'Construisez une scierie (2) : 10 bûches + 5 pierres. Chargez-la en bûches avec E.';
+  if ((S.inv.planche || 0) < 10 && compte('foreuse') === 0) return 'Posez une foreuse (1) sur un arbre pour automatiser le bois.';
+  if (compte('four') === 0) return 'Construisez un four (3) : minerai de fer + charbon → plaques de fer.';
+  if (!S.techs.machinisme) return 'Recherchez le Machinisme (T) pour débloquer l\'assembleur.';
+  if (compte('assembleur') === 0) return 'Placez un assembleur (4) pour produire engrenages, moteurs, voiles.';
+  if (!S.techs.electricite) return 'Recherchez l\'Électricité (T), puis construisez un générateur (5) alimenté en charbon.';
+  if (compte('generateur') === 0) return 'Construisez un générateur (5) et chargez-le en charbon avec E.';
+  if (!S.techs.logistique) return 'Recherchez la Logistique pour automatiser avec les bras mécaniques (7) et les tapis (6).';
+  if (!S.techs.moteur || !S.techs.voilier) return 'Recherchez Motorisation et Voilerie (T) pour les pièces du bateau.';
+  return 'Livrez les pièces au chantier naval (E à proximité) pour terminer le bateau !';
+}
+
+function majObjective() {
+  if (typeof document === 'undefined') return;
+  document.getElementById('acte').textContent = ACTES[S.act].nom;
+  const c = S.ents.find(e => e.type === 'chantier');
+  if (S.fini) {
+    document.getElementById('objTexte').textContent = 'Bateau terminé ! Mode libre — l\'Acte 2 (continent) arrive.';
+  } else {
+    document.getElementById('objTexte').textContent = 'Bateau : ' + BATEAU.map(p =>
+      p.label + ' ' + (c ? (c.livre[p.item] || 0) : 0) + '/' + p.quant).join(' · ');
+  }
+  document.getElementById('objIndice').textContent = S.fini ? '' : indiceSuivant();
+}
+
+function majStatsUI() {
+  if (typeof document === 'undefined') return;
+  const t = Math.floor(S.temps);
+  document.getElementById('statsTemps').textContent = 'Temps : ' + Math.floor(t / 60) + ' min ' + (t % 60) + ' s';
+  const p = S.power || { prod: 0, conso: 0, ratio: 1 };
+  const el = document.getElementById('statsPower');
+  el.textContent = '⚡ ' + p.prod + ' / ' + p.conso + ' kW';
+  el.style.color = p.ratio < 1 ? '#ef5350' : '#a5d6a7';
+}
+
+function majProd() {
+  if (typeof document === 'undefined') return;
+  const totaux = {};
+  for (const ev of S.prod) totaux[ev.item] = (totaux[ev.item] || 0) + ev.n;
+  const lignes = Object.keys(totaux)
+    .sort((a, b) => totaux[b] - totaux[a])
+    .slice(0, 6)
+    .map(k => '<div>' + ITEMS[k].icon + ' ' + ITEMS[k].nom + ' : <b>' + totaux[k] + '</b>/min</div>');
+  document.getElementById('prodListe').innerHTML = lignes.length ? lignes.join('') : '<div>—</div>';
+}
+
+function recettesMachine(type) {
+  if (type === 'scierie') return ['planches'];
+  if (type === 'four') return ['fer', 'verre'];
+  if (type === 'assembleur') return ['engrenage', 'moteur', 'voile', 'gouvernail'].filter(r => !RECIPES[r].tech || S.techs[RECIPES[r].tech]);
+  return [];
+}
+
+function cyclerRecette(e) {
+  const recs = recettesMachine(e.type);
+  if (!recs.length) return;
+  const i = recs.indexOf(e.recette);
+  e.recette = recs[(i + 1) % recs.length];
+  e.progress = 0;
+  notif(BUILD[e.type].nom + ' : ' + RECIPES[e.recette].nom);
+}
+
+function livrerDepuisInventaire() {
+  const c = S.ents.find(e => e.type === 'chantier');
+  if (!c) return;
+  let total = 0;
+  for (const p of BATEAU) {
+    const reste = p.quant - (c.livre[p.item] || 0);
+    const n = Math.min(reste, S.inv[p.item] || 0);
+    if (n > 0) {
+      for (let i = 0; i < n; i++) livrerChantier(c, p.item);
+      S.inv[p.item] -= n;
+      total += n;
+    }
+  }
+  if (total > 0) { notif(total + ' pièce(s) livrée(s) au bateau'); majInventaire(); }
+  else notif('Aucune pièce à livrer (ou chantier déjà complet)');
+}
+
+function interacter() {
+  const tx = Math.floor(S.joueur.x / TILE), ty = Math.floor(S.joueur.y / TILE);
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const e = entAt(tx + dx, ty + dy);
+      if (!e) continue;
+      if (e.type === 'chantier') { livrerDepuisInventaire(); return; }
+      if (estMachine(e.type)) {
+        let recup = 0;
+        for (const k in e.outBuf) {
+          if (e.outBuf[k] > 0) { S.inv[k] = (S.inv[k] || 0) + e.outBuf[k]; recup += e.outBuf[k]; e.outBuf[k] = 0; }
+        }
+        if (recup > 0) { notif('Récupéré : ' + recup + ' objet(s)'); majInventaire(); return; }
+        let depose = 0;
+        if (e.type === 'generateur') {
+          const n = Math.min(S.inv.charbon || 0, 20 - (e.inBuf.charbon || 0));
+          if (n > 0) { e.inBuf.charbon = (e.inBuf.charbon || 0) + n; S.inv.charbon -= n; depose = n; }
+        } else {
+          const r = RECIPES[e.recette];
+          if (r) for (const k in r.entrees) {
+            const n = Math.min(S.inv[k] || 0, 20 - (e.inBuf[k] || 0));
+            if (n > 0) { e.inBuf[k] = (e.inBuf[k] || 0) + n; S.inv[k] -= n; depose += n; }
+          }
+        }
+        if (depose > 0) { notif('Chargé : ' + depose + ' objet(s)'); majInventaire(); return; }
+        notif('Rien à charger ni à récupérer');
+        return;
+      }
+    }
+  }
+  notif('Aucune machine à proximité');
+}
+
+function essayerPlacer(tx, ty) {
+  const def = BUILD[selectionBuild];
+  if (def.tech && !S.techs[def.tech]) { notif('Technologie requise : ' + TECHS[def.tech].nom); return; }
+  if (!positionValide(selectionBuild, tx, ty)) {
+    notif(selectionBuild === 'foreuse' ? 'La foreuse doit être posée sur une ressource' : 'Emplacement invalide');
+    return;
+  }
+  if (!aLesCouts(def.cout)) { notif('Inventaire insuffisant'); return; }
+  payerCout(def.cout);
+  const ancien = entAt(tx, ty);
+  if (selectionBuild === 'foreuse') {
+    retirerEntite(ancien);
+    const d = creerEntite('foreuse', tx, ty, ghostDir);
+    d.ressource = { type: ancien.type, amount: ancien.amount };
+    ajouterEntite(d);
+  } else {
+    ajouterEntite(creerEntite(selectionBuild, tx, ty, ghostDir));
+  }
+  S.stats.machines++;
+  sauverPartie();
+  majInventaire();
+  majCoutSelection();
+}
+
+function handleClick(tx, ty) {
+  if (tx < 0 || ty < 0 || !inBounds(tx, ty)) return;
+  if (selectionBuild) { essayerPlacer(tx, ty); return; }
+  const e = entAt(tx, ty);
+  if (!e) return;
+  if (TYPES_RESSOURCE[e.type]) { recolter(e); return; }
+  if (e.type === 'chantier') { livrerDepuisInventaire(); return; }
+  if (e.type === 'tapis' || e.type === 'bras') { e.dir = (e.dir + 1) % 4; return; }
+  if (estMachine(e.type)) {
+    if (recettesMachine(e.type).length > 1) cyclerRecette(e);
+    else e.dir = (e.dir + 1) % 4;
+  }
+}
+
+function majTechnos() {
+  const zone = document.getElementById('listeTechnos');
+  zone.innerHTML = '';
+  for (const k in TECHS) {
+    const t = TECHS[k];
+    const div = document.createElement('div');
+    div.className = 'techno';
+    const coutTxt = Object.keys(t.cout).map(i => ITEMS[i].icon + ' ' + t.cout[i]).join('  ');
+    div.innerHTML = '<b>' + t.nom + '</b> — ' + t.desc + '<div class="cout">Coût : ' + coutTxt + '</div>';
+    const b = document.createElement('button');
+    if (S.techs[k]) { b.textContent = 'Débloqué'; b.disabled = true; }
+    else if (aLesCouts(t.cout)) { b.textContent = 'Rechercher'; b.onclick = () => rechercher(k); }
+    else { b.textContent = 'Ressources insuffisantes'; b.disabled = true; }
+    div.appendChild(b);
+    zone.appendChild(div);
+  }
+}
+
+function rechercher(k) {
+  const t = TECHS[k];
+  if (S.techs[k] || !aLesCouts(t.cout)) return;
+  payerCout(t.cout);
+  S.techs[k] = true;
+  notif('Recherche terminée : ' + t.nom);
+  sauverPartie();
+  majTechnos();
+  reconstruireHotbar();
+  majInventaire();
+  majCoutSelection();
+}
+
+function majSourisTile() {
+  const wx = (souris.x - canvas.width / 2) / camera.zoom + camera.x;
+  const wy = (souris.y - canvas.height / 2) / camera.zoom + camera.y;
+  souris.tileX = Math.floor(wx / TILE);
+  souris.tileY = Math.floor(wy / TILE);
+}
+
+function installerEntree() {
+  window.addEventListener('keydown', ev => {
+    const k = ev.key.toLowerCase();
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'tab', ' '].indexOf(k) >= 0) ev.preventDefault();
+    touches[k] = true;
+    if (k >= '1' && k <= '8') selectionnerBuild(Object.keys(BUILD)[parseInt(k, 10) - 1]);
+    else if (k === 'r') {
+      if (selectionBuild) ghostDir = (ghostDir + 1) % 4;
+      else {
+        const e = entAt(souris.tileX, souris.tileY);
+        if (e && (e.type === 'tapis' || e.type === 'bras' || estMachine(e.type))) e.dir = (e.dir + 1) % 4;
+      }
+    }
+    else if (k === 'e') interacter();
+    else if (k === 't') { majTechnos(); document.getElementById('panneauRecherche').classList.toggle('cache'); }
+    else if (k === 'h') document.getElementById('panneauAide').classList.toggle('cache');
+    else if (k === 'tab') document.getElementById('droite').classList.toggle('cache');
+    else if (k === 'escape') {
+      selectionBuild = null; ghostDir = 0;
+      document.getElementById('panneauRecherche').classList.add('cache');
+      document.getElementById('panneauAide').classList.add('cache');
+      reconstruireHotbar(); majCoutSelection();
+    }
+  });
+  window.addEventListener('keyup', ev => { touches[ev.key.toLowerCase()] = false; });
+  canvas.addEventListener('pointerdown', ev => {
+    const rect = canvas.getBoundingClientRect();
+    souris.x = ev.clientX - rect.left;
+    souris.y = ev.clientY - rect.top;
+    majSourisTile();
+    souris.down = true;
+    handleClick(souris.tileX, souris.tileY);
+  });
+  canvas.addEventListener('pointermove', ev => {
+    const rect = canvas.getBoundingClientRect();
+    souris.x = ev.clientX - rect.left;
+    souris.y = ev.clientY - rect.top;
+    majSourisTile();
+  });
+  window.addEventListener('pointerup', () => { souris.down = false; });
+  canvas.addEventListener('wheel', ev => {
+    ev.preventDefault();
+    camera.zoom = Math.max(0.4, Math.min(3, camera.zoom * (ev.deltaY < 0 ? 1.1 : 0.9)));
+  }, { passive: false });
+  document.getElementById('btnRecherche').onclick = () => { majTechnos(); document.getElementById('panneauRecherche').classList.toggle('cache'); };
+  document.getElementById('btnFermeRecherche').onclick = () => document.getElementById('panneauRecherche').classList.add('cache');
+  document.getElementById('btnAide').onclick = () => document.getElementById('panneauAide').classList.toggle('cache');
+  document.getElementById('btnSave').onclick = () => { sauverPartie(); notif('Partie sauvegardée'); };
+  document.getElementById('btnReset').onclick = () => {
+    if (confirm('Recommencer une nouvelle partie ? La sauvegarde sera effacée.')) {
+      if (typeof localStorage !== 'undefined') localStorage.removeItem(SAVE_KEY);
+      nouvellePartie();
+      location.reload();
+    }
+  };
+  document.getElementById('vicContinuer').onclick = () => document.getElementById('ecranVictoire').classList.add('cache');
+  document.getElementById('zoomIn').onclick = () => { camera.zoom = Math.min(3, camera.zoom * 1.2); };
+  document.getElementById('zoomOut').onclick = () => { camera.zoom = Math.max(0.4, camera.zoom / 1.2); };
+  window.addEventListener('beforeunload', sauverPartie);
+  if ('ontouchstart' in window) {
+    document.getElementById('joystick').classList.remove('cache');
+    const base = document.getElementById('joyBase');
+    const knob = document.getElementById('joyKnob');
+    const joyMove = ev => {
+      const r = base.getBoundingClientRect();
+      let dx = (ev.clientX - (r.left + r.width / 2)) / 40;
+      let dy = (ev.clientY - (r.top + r.height / 2)) / 40;
+      const l = Math.hypot(dx, dy);
+      if (l > 1) { dx /= l; dy /= l; }
+      joyVec.x = dx; joyVec.y = dy;
+      knob.style.left = (32 + dx * 28) + 'px';
+      knob.style.top = (32 + dy * 28) + 'px';
+    };
+    base.addEventListener('touchstart', ev => { ev.preventDefault(); ev.stopPropagation(); joyMove(ev.touches[0]); });
+    base.addEventListener('touchmove', ev => { ev.preventDefault(); ev.stopPropagation(); joyMove(ev.touches[0]); });
+    base.addEventListener('touchend', () => { joyVec.x = 0; joyVec.y = 0; knob.style.left = '32px'; knob.style.top = '32px'; });
+  }
+}
+
+let dernierTemps = 0, uiAcc = 0, saveAcc = 0;
+function boucle(t) {
+  requestAnimationFrame(boucle);
+  if (!dernierTemps) dernierTemps = t;
+  let dt = (t - dernierTemps) / 1000;
+  dernierTemps = t;
+  dt = Math.min(dt, 0.05);
+  maj(dt);
+  uiAcc += dt; saveAcc += dt;
+  if (uiAcc > 0.25) { uiAcc = 0; majObjective(); majStatsUI(); majProd(); majCoutSelection(); }
+  if (saveAcc > 15) { saveAcc = 0; sauverPartie(); }
+  render();
+}
+
+function demarrer() {
+  canvas = document.getElementById('canvas');
+  ctx = canvas.getContext('2d');
+  redimensionner();
+  window.addEventListener('resize', redimensionner);
+  if (!chargerPartie()) nouvellePartie();
+  installerEntree();
+  reconstruireHotbar();
+  majInventaire();
+  majObjective();
+  majStatsUI();
+  majProd();
+  requestAnimationFrame(boucle);
+}
+
+if (typeof document !== 'undefined') demarrer();
+if (typeof globalThis !== 'undefined' && globalThis.__ILE_TEST__) {
+  globalThis.__ILE_API__ = {
+    get S() { return S; },
+    get tuiles() { return tuiles; },
+    genererMonde: genererMonde, nouvellePartie: nouvellePartie, maj: maj,
+    creerEntite: creerEntite, ajouterEntite: ajouterEntite, entAt: entAt, retirerEntite: retirerEntite,
+    RECIPES: RECIPES, BUILD: BUILD, TECHS: TECHS, BATEAU: BATEAU, ITEMS: ITEMS, TYPES_RESSOURCE: TYPES_RESSOURCE,
+    calculElectricite: calculElectricite, livrerChantier: livrerChantier, verifierBateau: verifierBateau,
+    insererSurTapis: insererSurTapis, insererMachine: insererMachine, positionValide: positionValide,
+    sauverPartie: sauverPartie, chargerPartie: chargerPartie, interacter: interacter
+  };
+}
+</script>
+</body>
+</html>
